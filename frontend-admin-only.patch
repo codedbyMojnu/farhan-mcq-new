@@ -1,0 +1,103 @@
+diff --git a/src/app/(admin)/admin/sub-categories/page.tsx b/src/app/(admin)/admin/sub-categories/page.tsx
+index ed5ea22..f5e7562 100644
+--- a/src/app/(admin)/admin/sub-categories/page.tsx
++++ b/src/app/(admin)/admin/sub-categories/page.tsx
+@@ -138,6 +138,25 @@ export default function AdminSubCategoriesPage() {
+     }
+   };
+ 
++  // Public <-> শুধু Admin বদলান (backend cache আলাদা key-তে, তাই সঙ্গে সঙ্গে কাজ করে)
++  const handleToggleAdminOnly = async (sub: SubExamCategory) => {
++    const next = !sub.isAdminOnly;
++    const ok = window.confirm(
++      next
++        ? `"${sub.name}" শুধু Admin-এর জন্য লুকানো হবে। নিশ্চিত?`
++        : `"${sub.name}" সবার জন্য Public হয়ে যাবে। নিশ্চিত?`,
++    );
++    if (!ok) return;
++    try {
++      await subExamCategoryService.update(sub.id, { isAdminOnly: next });
++      setSubCategories((prev) =>
++        prev.map((s) => (s.id === sub.id ? { ...s, isAdminOnly: next } : s)),
++      );
++    } catch (err) {
++      console.error(err);
++    }
++  };
++
+   const handleEdit = (sub: SubExamCategory) => {
+     setForm({
+       examCategoryId: sub.examCategoryId,
+@@ -317,9 +336,18 @@ export default function AdminSubCategoriesPage() {
+                     </TableCell>
+                     <TableCell>{sub.sortOrder}</TableCell>
+                     <TableCell>
+-                      <Badge variant={sub.isActive ? "default" : "secondary"}>
+-                        {sub.isActive ? "সক্রিয়" : "নিষ্ক্রিয়"}
+-                      </Badge>
++                      <div className="flex flex-wrap items-center gap-2">
++                        <Badge variant={sub.isActive ? "default" : "secondary"}>
++                          {sub.isActive ? "সক্রিয়" : "নিষ্ক্রিয়"}
++                        </Badge>
++                        <Button
++                          variant={sub.isAdminOnly ? "destructive" : "outline"}
++                          size="sm"
++                          onClick={() => handleToggleAdminOnly(sub)}
++                        >
++                          {sub.isAdminOnly ? "🔒 শুধু Admin" : "🌐 Public"}
++                        </Button>
++                      </div>
+                     </TableCell>
+                     <TableCell className="text-right">
+                       <div className="flex justify-end gap-1">
+diff --git a/src/features/sub-exam-categories/types.ts b/src/features/sub-exam-categories/types.ts
+index 2633901..47555c8 100644
+--- a/src/features/sub-exam-categories/types.ts
++++ b/src/features/sub-exam-categories/types.ts
+@@ -6,6 +6,8 @@ export interface SubExamCategory {
+   description: string | null;
+   sortOrder: number;
+   isActive: boolean;
++  /** true হলে শুধু admin দেখতে পায় (public list/sitemap/Google থেকে লুকানো) */
++  isAdminOnly?: boolean;
+   createdAt: string;
+ }
+ 
+@@ -23,6 +25,7 @@ export interface UpdateSubExamCategoryInput {
+   description?: string;
+   sortOrder?: number;
+   isActive?: boolean;
++  isAdminOnly?: boolean;
+ }
+ 
+ export interface BulkUpsertSubExamCategoryItem {
+diff --git a/src/middleware.ts b/src/middleware.ts
+index 54874e5..bb8b335 100644
+--- a/src/middleware.ts
++++ b/src/middleware.ts
+@@ -15,6 +15,12 @@ const PROTECTED_PREFIXES = [
+ 
+ const ADMIN_PREFIXES = ["/admin"];
+ 
++// Search engine-এ যে path কখনো যাবে না
++const NOINDEX_PREFIXES = [
++  "/exams/topic-wise-preparation/random-exams",
++  "/admin",
++];
++
+ // ─── Security Headers ──────────────────────────────────────────────────────
+ const securityHeaders = {
+   // Prevent MIME-type sniffing
+@@ -67,6 +73,12 @@ export function middleware(request: NextRequest) {
+     response.headers.set(key, value);
+   }
+ 
++  // Admin-only exam category: Google যেন কোনোভাবেই index না করে
++  // (backend সবসময় 404 দেয়, এটা বাড়তি নিরাপত্তা)
++  if (NOINDEX_PREFIXES.some((p) => pathname.startsWith(p))) {
++    response.headers.set("X-Robots-Tag", "noindex, nofollow, noarchive");
++  }
++
+   // In mock mode, allow all routes
+   // When real auth is implemented, check session here
+   const isProtected = PROTECTED_PREFIXES.some((p) => pathname.startsWith(p));

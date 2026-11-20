@@ -254,6 +254,8 @@ export function DocxGenerator({
     );
   }
 
+  console.log(questionSets, "Question Sets");
+
   return (
     <div
       className={`mx-auto px-4 py-6 pb-28 sm:px-6 lg:px-8 lg:pb-8 page-enter ${maxWidthClassName}`}
@@ -430,6 +432,9 @@ export function DocxGenerator({
                                 {set.isLive ? "লাইভ" : "আর্কাইভ"}
                               </Badge>
                             </div>
+                            <p style={{ whiteSpace: "pre-line" }}>
+                              {set?.topics}
+                            </p>
                           </div>
                         </label>
                       );
