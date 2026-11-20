@@ -1,3 +1,4 @@
+import { FreeTierSettings } from "@/features/question-sets/components/free-tier-settings";
 import { ChevronRight, Info, KeyRound } from "lucide-react";
 import Link from "next/link";
 
@@ -48,6 +49,9 @@ export default async function AdminSettingsPage() {
 
           <ChevronRight className="h-5 w-5 text-slate-400 transition-transform group-hover:translate-x-1 group-hover:text-blue-600" />
         </Link>
+
+        {/* New-user free trial (5 paid question sets by default) */}
+        <FreeTierSettings />
 
         {/* About */}
         <div className="mt-6 rounded-xl border border-slate-200 bg-white p-6 shadow-sm">

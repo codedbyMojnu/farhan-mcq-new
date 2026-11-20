@@ -19,6 +19,8 @@ export function FreeTierSettings() {
   const [settings, setSettings] = useState<AppSettings | null>(null);
   const [freeLiveLimit, setFreeLiveLimit] = useState(3);
   const [freeArchiveLimit, setFreeArchiveLimit] = useState(3);
+  const [freePaidSetLimit, setFreePaidSetLimit] = useState(5);
+  const [newUserWindowDays, setNewUserWindowDays] = useState(30);
   const [saving, setSaving] = useState(false);
   const [saved, setSaved] = useState(false);
 
@@ -29,6 +31,8 @@ export function FreeTierSettings() {
         setSettings(data);
         setFreeLiveLimit(data.freeLiveLimit);
         setFreeArchiveLimit(data.freeArchiveLimit);
+        setFreePaidSetLimit(data.freePaidSetLimit);
+        setNewUserWindowDays(data.newUserWindowDays);
       } catch (err) {
         console.error(err);
       }
@@ -44,6 +48,8 @@ export function FreeTierSettings() {
       const updated = await questionSetService.updateAppSettings({
         freeLiveLimit,
         freeArchiveLimit,
+        freePaidSetLimit,
+        newUserWindowDays,
       });
       setSettings(updated);
       setSaved(true);
@@ -71,14 +77,44 @@ export function FreeTierSettings() {
       <CardHeader>
         <CardTitle className="text-base">ফ্রি টিয়ার সেটিংস</CardTitle>
         <CardDescription>
-          প্রতিটি সদস্য বিনামূল্যে কতটি লাইভ ও আর্কাইভ পরীক্ষায় অংশ নিতে পারবে
-          তা নির্ধারণ করুন। পৃথকভাবে &quot;ফ্রি&quot; চিহ্নিত প্রশ্নসেটগুলো এই
-          সীমার বাইরে সর্বদা বিনামূল্যে।
+          নতুন ব্যবহারকারী মোট কতটি পেইড প্রশ্নসেট (লাইভ + আর্কাইভ) ফ্রিতে দিতে
+          পারবেন তা এখান থেকে নির্ধারণ করুন। &quot;ফ্রি&quot; চিহ্নিত সেটগুলো
+          সর্বদা বিনামূল্যে।
         </CardDescription>
       </CardHeader>
       <CardContent>
         <form onSubmit={handleSubmit} className="space-y-5">
           <div className="grid gap-5 sm:grid-cols-2">
+            <div className="space-y-2">
+              <Label htmlFor="free-paid-sets">নতুন ব্যবহারকারীর ফ্রি পেইড সেট</Label>
+              <Input
+                id="free-paid-sets"
+                type="number"
+                min={0}
+                value={freePaidSetLimit}
+                onChange={(e) =>
+                  setFreePaidSetLimit(parseInt(e.target.value) || 0)
+                }
+              />
+              <p className="text-xs text-muted-foreground">
+                মোট লাইভ + আর্কাইভ পেইড প্রশ্নসেট (ডিফল্ট ৫)
+              </p>
+            </div>
+            <div className="space-y-2">
+              <Label htmlFor="new-user-days">নতুন ব্যবহারকারী সময়সীমা (দিন)</Label>
+              <Input
+                id="new-user-days"
+                type="number"
+                min={0}
+                value={newUserWindowDays}
+                onChange={(e) =>
+                  setNewUserWindowDays(parseInt(e.target.value) || 0)
+                }
+              />
+              <p className="text-xs text-muted-foreground">
+                সাইনাপের পর এই সময়ের মধ্যে ট্রায়াল পাওয়া যাবে
+              </p>
+            </div>
             <div className="space-y-2">
               <Label htmlFor="free-live">ফ্রি লাইভ পরীক্ষা সীমা</Label>
               <Input

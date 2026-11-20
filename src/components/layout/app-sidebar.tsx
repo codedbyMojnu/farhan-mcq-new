@@ -100,7 +100,7 @@ function SidebarContent({
           <>
             <Separator className="my-3" />
             <p className="px-3 pb-1 text-xs font-medium uppercase tracking-wider text-muted-foreground">
-              Admin
+              অ্যাডমিন
             </p>
             {adminNav.map((item, index) => (
               <NavLink key={index} item={item} onClick={onNavClick} />
@@ -139,14 +139,14 @@ function SidebarContent({
             <DropdownMenuItem asChild>
               <Link href="/profile">
                 <User />
-                Profile
+                প্রোফাইল
               </Link>
             </DropdownMenuItem>
             <DropdownMenuSeparator />
             <DropdownMenuItem asChild>
               <button onClick={onSignOut}>
                 <LogOut />
-                Sign out
+                সাইন আউট
               </button>
             </DropdownMenuItem>
           </DropdownMenuContent>

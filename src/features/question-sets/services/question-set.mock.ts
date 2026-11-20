@@ -225,14 +225,33 @@ export const mockQuestionSetService: QuestionSetService = {
     return { data: [], nextCursor: null, total: 0 };
   },
 
+  // New-user free trial
+  async getFreeTierStatus() {
+    return {
+      isNewUser: true,
+      limit: 5,
+      used: 0,
+      remaining: 5,
+      hasActivePackage: false,
+      eligibleForFreeTrial: true,
+    };
+  },
+
   // App settings
   async getAppSettings() {
-    return { freeLiveLimit: 3, freeArchiveLimit: 3 };
+    return {
+      freeLiveLimit: 3,
+      freeArchiveLimit: 3,
+      freePaidSetLimit: 5,
+      newUserWindowDays: 30,
+    };
   },
   async updateAppSettings(input) {
     return {
       freeLiveLimit: input.freeLiveLimit ?? 3,
       freeArchiveLimit: input.freeArchiveLimit ?? 3,
+      freePaidSetLimit: input.freePaidSetLimit ?? 5,
+      newUserWindowDays: input.newUserWindowDays ?? 30,
     };
   },
   async toggleFree(id) {

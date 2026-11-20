@@ -1,7 +1,6 @@
 "use client";
 
 import { AnimateIn } from "@/components/ui/animate-in";
-import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { ListSkeleton } from "@/components/ui/loading-skeleton";
@@ -9,10 +8,12 @@ import { ROUTES } from "@/config/routes";
 import type { QuestionSet } from "@/features/question-sets";
 import { questionSetService } from "@/features/question-sets";
 import {
+  QuestionSetAccessBadge,
+  QuestionSetMeta,
+} from "@/features/question-sets/components/question-set-meta";
+import {
   ArrowLeft,
   BookOpen,
-  Calendar,
-  Clock,
   FileText,
   PlayCircle,
 } from "lucide-react";
@@ -94,31 +95,18 @@ export default function ArchivePage({
                 <CardContent className="py-4">
                   <div className="flex items-start justify-between gap-3">
                     <div className="min-w-0 flex-1">
-                      <h3 className="font-semibold truncate group-hover:text-primary transition-colors duration-200">
-                        {set.title}
-                      </h3>
-                      <div className="mt-1.5 flex flex-wrap gap-x-4 gap-y-1 text-sm text-muted-foreground">
-                        <span className="flex items-center gap-1">
-                          <Calendar className="size-3.5 text-purple-500" />
-                          {new Date(set.date).toLocaleDateString("bn-BD")}
-                        </span>
-                        <span className="flex items-center gap-1">
-                          <Clock className="size-3.5 text-blue-500" />
-                          {set.duration} মিনিট
-                        </span>
-                        <span className="flex items-center gap-1">
-                          <span className="size-1.5 rounded-full bg-emerald-400 inline-block" />
-                          নম্বর: {set.totalMarks}
-                        </span>
+                      <div className="flex flex-wrap items-start justify-between gap-2">
+                        <h3 className="font-semibold truncate group-hover:text-primary transition-colors duration-200">
+                          {set.title}
+                        </h3>
+                        <QuestionSetAccessBadge set={set} />
                       </div>
-                      {set.subject && (
-                        <Badge
-                          variant="secondary"
-                          className="mt-2 text-xs bg-purple-50 text-purple-700 border-purple-200/50"
-                        >
-                          {set.subject}
-                        </Badge>
-                      )}
+                      <QuestionSetMeta set={set} compact />
+                      {set.topics ? (
+                        <p className="mt-2 line-clamp-1 text-xs text-muted-foreground">
+                          <span className="font-medium">টপিক:</span> {set.topics}
+                        </p>
+                      ) : null}
                     </div>
                     <div className="flex flex-col items-center gap-2">
                       <Button

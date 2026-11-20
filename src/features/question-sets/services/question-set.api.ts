@@ -8,6 +8,7 @@ import type {
   CreateQuestionSetInput,
   ExamAttempt,
   ExamQuestion,
+  FreeTierStatus,
   Marksheet,
   Question,
   QuestionSet,
@@ -196,6 +197,14 @@ export const apiQuestionSetService: QuestionSetService = {
       `/v1/question-sets/by-topic?${params.toString()}`,
     );
     return res;
+  },
+
+  // New-user free trial
+  async getFreeTierStatus() {
+    const res = await apiClient.get<{ data: FreeTierStatus }>(
+      "/v1/question-sets/free-tier-status",
+    );
+    return res.data;
   },
 
   // App settings

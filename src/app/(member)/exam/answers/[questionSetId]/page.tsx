@@ -15,8 +15,16 @@ import {
 } from "@/components/ui/loading-skeleton";
 import { ROUTES } from "@/config/routes";
 import { useAuth } from "@/features/auth";
-import type { QuestionStats, ReviewQuestion } from "@/features/question-sets";
+import type {
+  QuestionSet,
+  QuestionStats,
+  ReviewQuestion,
+} from "@/features/question-sets";
 import { questionSetService } from "@/features/question-sets";
+import {
+  QuestionSetAccessBadge,
+  QuestionSetMeta,
+} from "@/features/question-sets/components/question-set-meta";
 import {
   ArrowLeft,
   BarChart3,
@@ -45,6 +53,7 @@ export default function AnswersPage({
   const { user } = useAuth();
 
   const [questions, setQuestions] = useState<ReviewQuestion[]>([]);
+  const [questionSet, setQuestionSet] = useState<QuestionSet | null>(null);
   const [loading, setLoading] = useState(true);
   const [showStats, setShowStats] = useState(false);
   const [stats, setStats] = useState<QuestionStats | null>(null);
@@ -60,8 +69,11 @@ export default function AnswersPage({
   useEffect(() => {
     const load = async () => {
       try {
-        const data =
-          await questionSetService.getQuestionsForReview(questionSetId);
+        const [data, setInfo] = await Promise.all([
+          questionSetService.getQuestionsForReview(questionSetId),
+          questionSetService.getById(questionSetId).catch(() => null),
+        ]);
+        setQuestionSet(setInfo);
         setQuestions(data);
         setFavorites(
           new Set(data.filter((q) => q.isFavorite).map((q) => q.id)),
@@ -317,6 +329,23 @@ export default function AnswersPage({
             </div>
           )}
         </div>
+
+        {/* Question-set details — same semantic metadata as live/archive cards */}
+        {questionSet ? (
+          <div className="px-4 pt-5 sm:px-6 lg:px-8">
+            <Card>
+              <CardContent className="py-4">
+                <div className="flex flex-wrap items-start justify-between gap-2">
+                  <h2 className="text-lg font-semibold tracking-tight">
+                    {questionSet.title}
+                  </h2>
+                  <QuestionSetAccessBadge set={questionSet} />
+                </div>
+                <QuestionSetMeta set={questionSet} />
+              </CardContent>
+            </Card>
+          </div>
+        ) : null}
 
         {/* Questions - Flat View */}
         <div className="space-y-6 px-4 py-6 sm:px-6 lg:px-8">

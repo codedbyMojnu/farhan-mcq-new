@@ -7,6 +7,7 @@ import type {
   CreateQuestionSetInput,
   ExamAttempt,
   ExamQuestion,
+  FreeTierStatus,
   Marksheet,
   Question,
   QuestionSet,
@@ -67,6 +68,9 @@ export interface QuestionSetService {
   // Favorites
   getFavoriteQuestions(): Promise<ReviewQuestion[]>;
   toggleFavorite(questionId: string): Promise<boolean>;
+
+  // New-user free trial
+  getFreeTierStatus(): Promise<FreeTierStatus>;
 
   // App settings
   getAppSettings(): Promise<AppSettings>;

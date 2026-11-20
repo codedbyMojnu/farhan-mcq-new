@@ -9,8 +9,23 @@ import { useAuth } from "@/features/auth";
 import type { ExamCategory } from "@/features/exam-categories";
 import { examCategoryService } from "@/features/exam-categories";
 import { CategoryGrid } from "@/features/exam-categories/components/category-grid";
+import {
+  questionSetService,
+  type FreeTierStatus,
+} from "@/features/question-sets";
 import { useSubscription } from "@/features/subscriptions";
-import { Flame, Send, Sparkles } from "lucide-react";
+import {
+  BookOpen,
+  BriefcaseBusiness,
+  CalendarDays,
+  FileText,
+  Flame,
+  Gift,
+  LayoutGrid,
+  Send,
+  Sparkles,
+  Video,
+} from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
@@ -20,6 +35,15 @@ const motivationalQuotes = [
   "আজকের প্রস্তুতি আগামীর সাফল্যের চাবিকাঠি! ✨",
   "ধারাবাহিক চর্চাই সফলতার সিঁড়ি! 📈",
   "আপনি পারবেন — শুধু চেষ্টা চালিয়ে যান! 💪",
+];
+
+const studyLinks = [
+  { label: "পিডিএফ লাইব্রেরি", href: ROUTES.pdf, icon: FileText },
+  { label: "রুটিন", href: ROUTES.routine, icon: CalendarDays },
+  { label: "ডক্স জেনারেটর", href: ROUTES.docs, icon: BookOpen },
+  { label: "ভিডিও", href: ROUTES.videos, icon: Video },
+  { label: "জব সার্কুলার", href: ROUTES.jobCircular, icon: BriefcaseBusiness },
+  { label: "আমার সেকশন", href: ROUTES.exams, icon: LayoutGrid },
 ];
 
 // Skeleton for active package card
@@ -64,6 +88,7 @@ export default function DashboardPage() {
   const { activePackage, isLoading: subLoading } = useSubscription();
   const [categories, setCategories] = useState<ExamCategory[]>([]);
   const [categoriesLoading, setCategoriesLoading] = useState(true);
+  const [freeTier, setFreeTier] = useState<FreeTierStatus | null>(null);
   const router = useRouter();
 
   useEffect(() => {
@@ -72,6 +97,11 @@ export default function DashboardPage() {
       .then(setCategories)
       .catch(console.error)
       .finally(() => setCategoriesLoading(false));
+
+    questionSetService
+      .getFreeTierStatus()
+      .then(setFreeTier)
+      .catch(() => setFreeTier(null));
   }, []);
 
   if (!isLoading && !user) {
@@ -121,6 +151,30 @@ export default function DashboardPage() {
         </Card>
       ) : null}
 
+      {/* New-user trial: 5 paid question sets are free */}
+      {freeTier && !activePackage ? (
+        <Card className="mt-4 border-primary/20 bg-primary/5">
+          <CardContent className="flex flex-wrap items-center justify-between gap-3 py-3">
+            <div className="flex items-center gap-2.5">
+              <Gift className="size-5 text-primary" />
+              <div>
+                <p className="text-sm font-medium">
+                  নতুন ব্যবহারকারী হিসেবে {freeTier.limit}টি পেইড প্রশ্নসেট ফ্রি
+                </p>
+                <p className="text-xs text-muted-foreground">
+                  {freeTier.remaining > 0
+                    ? `এখনো ${freeTier.remaining}টি ব্যবহার করা যাবে`
+                    : "আপনার ফ্রি সেট শেষ হয়ে গেছে — প্যাকেজ কিনুন"}
+                </p>
+              </div>
+            </div>
+            <Button size="sm" variant="outline" asChild>
+              <Link href="/subscriptions">প্যাকেজ দেখুন</Link>
+            </Button>
+          </CardContent>
+        </Card>
+      ) : null}
+
       <Card className="mt-4 border-orange-200 bg-orange-50/50 dark:border-orange-900 dark:bg-orange-950/20">
         <CardContent className="flex items-center justify-between gap-3 py-3">
           <div className="flex items-center gap-2.5">
@@ -150,18 +204,49 @@ export default function DashboardPage() {
         </div>
       </AnimateIn>
 
-      {/* Exam Categories */}
+      {/* Exam Section — mirrors the member home of Web Live MCQ */}
       <AnimateIn variant="fade-up" delay={200} duration={500}>
-        <div className="mt-8">
-          <h2 className="text-lg font-semibold tracking-tight mb-4">
-            পরীক্ষার ক্যাটাগরি
+        <section className="mt-8" aria-labelledby="exam-section-title">
+          <h2
+            id="exam-section-title"
+            className="rounded-t-lg bg-primary px-4 py-2 text-center text-sm font-semibold tracking-wide text-primary-foreground"
+          >
+            Exam Section <span className="opacity-80">· পরীক্ষা সেকশন</span>
           </h2>
-          {categoriesLoading ? (
-            <CategoryGridSkeleton />
-          ) : (
-            <CategoryGrid categories={categories} />
-          )}
-        </div>
+          <div className="rounded-b-lg border border-t-0 bg-card p-3 sm:p-4">
+            {categoriesLoading ? (
+              <CategoryGridSkeleton />
+            ) : (
+              <CategoryGrid categories={categories} />
+            )}
+          </div>
+        </section>
+      </AnimateIn>
+
+      {/* Study Section */}
+      <AnimateIn variant="fade-up" delay={250} duration={500}>
+        <section className="mt-6" aria-labelledby="study-section-title">
+          <h2
+            id="study-section-title"
+            className="rounded-t-lg bg-primary px-4 py-2 text-center text-sm font-semibold tracking-wide text-primary-foreground"
+          >
+            Study Section <span className="opacity-80">· স্টাডি সেকশন</span>
+          </h2>
+          <div className="rounded-b-lg border border-t-0 bg-card p-3">
+            <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
+              {studyLinks.map(({ label, href, icon: Icon }) => (
+                <Link
+                  key={label}
+                  href={href}
+                  className="card-hover-lift flex items-center gap-2 rounded-lg border bg-background px-3 py-2.5 text-sm font-medium hover:border-primary/40 hover:text-primary"
+                >
+                  <Icon className="size-4 text-primary/80" aria-hidden="true" />
+                  {label}
+                </Link>
+              ))}
+            </div>
+          </div>
+        </section>
       </AnimateIn>
     </div>
   );

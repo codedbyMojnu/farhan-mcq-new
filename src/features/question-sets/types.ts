@@ -14,6 +14,21 @@ export interface QuestionSet {
   isLive: boolean;
   isActive: boolean;
   createdAt: string;
+  /** Additional metadata returned by the API for member-facing details. */
+  questionCount?: number;
+  canAccess?: boolean;
+  isLocked?: boolean;
+  lockReason?: "NEEDS_SUBSCRIPTION" | "FREE_LIMIT_REACHED";
+}
+
+/** New-user trial: a fixed number of paid question sets is free. */
+export interface FreeTierStatus {
+  isNewUser: boolean;
+  limit: number;
+  used: number;
+  remaining: number;
+  hasActivePackage: boolean;
+  eligibleForFreeTrial: boolean;
 }
 
 export interface CreateQuestionSetInput {
@@ -239,9 +254,13 @@ export interface QuestionStats {
 export interface AppSettings {
   freeLiveLimit: number;
   freeArchiveLimit: number;
+  freePaidSetLimit: number;
+  newUserWindowDays: number;
 }
 
 export interface UpdateAppSettingsInput {
   freeLiveLimit?: number;
   freeArchiveLimit?: number;
+  freePaidSetLimit?: number;
+  newUserWindowDays?: number;
 }

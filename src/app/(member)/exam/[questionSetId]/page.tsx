@@ -16,10 +16,10 @@ import { useAuth } from "@/features/auth";
 import type {
   ExamAttempt,
   ExamQuestion,
+  FreeTierStatus,
   QuestionSet,
 } from "@/features/question-sets";
 import { questionSetService } from "@/features/question-sets";
-import { useSubscription } from "@/features/subscriptions";
 import {
   AlertTriangle,
   AlertTriangleIcon,
@@ -50,8 +50,6 @@ export default function ExamPage({
   const { questionSetId } = use(params);
   const router = useRouter();
   const { user, isLoading, isAdmin } = useAuth();
-  const { hasActiveSubscription, liveRemaining, archiveRemaining } =
-    useSubscription();
 
   useEffect(() => {
     if (!isLoading && !user) {
@@ -64,6 +62,7 @@ export default function ExamPage({
   const [attempt, setAttempt] = useState<ExamAttempt | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const [freeTier, setFreeTier] = useState<FreeTierStatus | null>(null);
 
   // Exam state
   const [answers, setAnswers] = useState<Record<string, string>>({});
@@ -76,6 +75,8 @@ export default function ExamPage({
   const [activeQuestionIndex, setActiveQuestionIndex] = useState(0);
   const timerRef = useRef<ReturnType<typeof setInterval> | null>(null);
   const initCalledRef = useRef(false);
+  const isAdminRef = useRef(isAdmin);
+  isAdminRef.current = isAdmin;
   const questionRefs = useRef<Map<string, HTMLDivElement>>(new Map());
   const scrollContainerRef = useRef<HTMLDivElement>(null);
 
@@ -86,14 +87,22 @@ export default function ExamPage({
 
     const init = async () => {
       try {
-        const [qs, existingAttempt] = await Promise.all([
+        const [qs, existingAttempt, tier] = await Promise.all([
           questionSetService.getById(questionSetId),
           questionSetService.getUserAttempt(questionSetId),
+          questionSetService.getFreeTierStatus(),
         ]);
         setQuestionSet(qs);
+        setFreeTier(tier);
 
         if (existingAttempt?.isCompleted) {
           router.replace(ROUTES.marksheet(existingAttempt.id));
+          return;
+        }
+
+        // Gate BEFORE starting an attempt — the server also enforces this.
+        // Paid sets are open to new users within their 5-set free trial.
+        if (qs.isLocked && !isAdminRef.current) {
           return;
         }
 
@@ -304,36 +313,27 @@ export default function ExamPage({
     );
   }
 
-  // Subscription gate: skip for free exams and admins
-  if (!questionSet.isFree && !isAdmin) {
-    const quotaExhausted = questionSet.isLive
-      ? liveRemaining !== null && liveRemaining <= 0
-      : archiveRemaining !== null && archiveRemaining <= 0;
-
-    if (!hasActiveSubscription || quotaExhausted) {
-      const message = !hasActiveSubscription
-        ? "পরীক্ষায় অংশগ্রহণ করতে একটি সক্রিয় প্যাকেজ প্রয়োজন।"
-        : questionSet.isLive
-          ? "আপনার লাইভ পরীক্ষার কোটা শেষ হয়ে গেছে।"
-          : "আপনার আর্কাইভ পরীক্ষার কোটা শেষ হয়ে গেছে।";
-
-      return (
-        <div className="flex min-h-screen items-center justify-center bg-gray-50">
-          <Card className="mx-4 max-w-md">
-            <CardContent className="py-8 text-center">
-              <PackageOpen className="mx-auto size-12 text-amber-500 mb-3" />
-              <p className="text-lg font-semibold">{message}</p>
-              <p className="mt-2 text-sm text-muted-foreground">
-                সাবস্ক্রিপশন পাতা থেকে প্যাকেজ কিনুন।
-              </p>
-              <Button className="mt-5" asChild>
-                <Link href={ROUTES.subscriptions}>প্যাকেজ কিনুন</Link>
-              </Button>
-            </CardContent>
-          </Card>
-        </div>
-      );
-    }
+  // Access gate: free sets and the new-user 5-set trial are allowed by the server.
+  if (questionSet.isLocked && !isAdmin) {
+    return (
+      <div className="flex min-h-screen items-center justify-center bg-gray-50">
+        <Card className="mx-4 max-w-md">
+          <CardContent className="py-8 text-center">
+            <PackageOpen className="mx-auto mb-3 size-12 text-amber-500" />
+            <p className="text-lg font-semibold">
+              আপনার ফ্রি ট্রায়াল শেষ হয়ে গেছে
+            </p>
+            <p className="mt-2 text-sm text-muted-foreground">
+              নতুন ব্যবহারকারী হিসেবে {freeTier?.limit ?? 5}টি পেইড প্রশ্নসেট ফ্রিতে
+              দেওয়া যায়। আরো পরীক্ষার জন্য প্যাকেজ কিনুন।
+            </p>
+            <Button className="mt-5" asChild>
+              <Link href={ROUTES.subscriptions}>প্যাকেজ কিনুন</Link>
+            </Button>
+          </CardContent>
+        </Card>
+      </div>
+    );
   }
 
   const progressPercent = questions.length

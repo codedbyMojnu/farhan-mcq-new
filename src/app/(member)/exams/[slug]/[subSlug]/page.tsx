@@ -8,13 +8,16 @@ import { ContentSkeleton } from "@/components/ui/loading-skeleton";
 import { ROUTES } from "@/config/routes";
 import type { QuestionSet } from "@/features/question-sets";
 import { questionSetService } from "@/features/question-sets";
+import {
+  QuestionSetAccessBadge,
+  QuestionSetMeta,
+} from "@/features/question-sets/components/question-set-meta";
 import type { SubExamCategory } from "@/features/sub-exam-categories";
 import { subExamCategoryService } from "@/features/sub-exam-categories";
 import {
   ArrowLeft,
   BookOpen,
   Calendar,
-  Clock,
   FileText,
   Heart,
   Medal,
@@ -156,30 +159,21 @@ export default function SubExamDashboardPage({
                 </span>
               </div>
 
-              {/* Title */}
-              <h2 className="text-base font-bold text-gray-900 leading-snug">
-                {liveSet.title}
-              </h2>
-
-              {/* Meta info */}
-              <div className="mt-2.5 flex flex-wrap gap-x-4 gap-y-1.5 text-xs text-muted-foreground">
-                <span className="flex items-center gap-1.5 text-gray-500">
-                  <Calendar className="size-3.5 text-green-500" />
-                  {new Date(liveSet.date).toLocaleDateString("bn-BD")}
-                </span>
-                <span className="flex items-center gap-1.5 text-gray-500">
-                  <Clock className="size-3.5 text-green-500" />
-                  {liveSet.duration} মিনিট
-                </span>
-                <span className="flex items-center gap-1 text-gray-500">
-                  <span className="w-1.5 h-1.5 rounded-full bg-green-400 inline-block" />
-                  মোট নম্বর: {liveSet.totalMarks}
-                </span>
-                <span className="flex items-center gap-1 text-gray-500">
-                  <span className="w-1.5 h-1.5 rounded-full bg-green-400 inline-block" />
-                  বিষয়: {liveSet.subject}
-                </span>
+              {/* Title + consistent free/premium badge */}
+              <div className="flex flex-wrap items-start justify-between gap-2">
+                <h2 className="text-base font-bold text-gray-900 leading-snug">
+                  {liveSet.title}
+                </h2>
+                <QuestionSetAccessBadge set={liveSet} />
               </div>
+
+              {/* Semantic metadata (date / time / marks / questions / subject) */}
+              <QuestionSetMeta set={liveSet} compact />
+              {liveSet.topics ? (
+                <p className="mt-2 line-clamp-2 text-xs text-muted-foreground">
+                  <span className="font-medium">টপিক:</span> {liveSet.topics}
+                </p>
+              ) : null}
 
               {/* CTA */}
               <div className="mt-4">
