@@ -1,7 +1,17 @@
 "use client";
 
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { FolderOpen, HelpCircle, Megaphone, Users } from "lucide-react";
+import { ROUTES } from "@/config/routes";
+import {
+  ArrowUpRight,
+  Download,
+  FolderOpen,
+  HelpCircle,
+  Megaphone,
+  Search,
+  Users,
+} from "lucide-react";
+import Link from "next/link";
 
 const STATS = [
   {
@@ -30,6 +40,21 @@ const STATS = [
   },
 ];
 
+const QUICK_LINKS = [
+  {
+    label: "অ্যাডমিন সার্চ",
+    description: "পুরো ডাটাবেসে প্রশ্ন ও ব্যাখ্যায় আংশিক শব্দ খুঁজুন",
+    href: ROUTES.adminSearch,
+    icon: Search,
+  },
+  {
+    label: "টপিক ডাউনলোড",
+    description: "টপিক দিয়ে প্রশ্নসেট খুঁজে seed-ready ফাইল ডাউনলোড করুন",
+    href: ROUTES.adminTopicDownload,
+    icon: Download,
+  },
+];
+
 export default function AdminHomePage() {
   return (
     <div className="mx-auto max-w-4xl px-4 py-6 sm:px-6 lg:px-8 page-enter">
@@ -41,6 +66,33 @@ export default function AdminHomePage() {
           প্ল্যাটফর্মের সারসংক্ষেপ
         </p>
       </div>
+
+      <section className="mt-6" aria-labelledby="quick-access-title">
+        <h2
+          id="quick-access-title"
+          className="mb-3 text-sm font-semibold tracking-wide text-muted-foreground"
+        >
+          দ্রুত অ্যাক্সেস
+        </h2>
+        <div className="grid gap-4 sm:grid-cols-2">
+          {QUICK_LINKS.map(({ label, description, href, icon: Icon }) => (
+            <Link
+              key={label}
+              href={href}
+              className="group card-hover-lift flex items-center gap-4 rounded-xl border bg-card p-4 transition-colors hover:border-primary/40"
+            >
+              <span className="flex size-11 shrink-0 items-center justify-center rounded-lg bg-primary/10">
+                <Icon className="size-5 text-primary" />
+              </span>
+              <span className="min-w-0 flex-1">
+                <span className="block font-semibold group-hover:text-primary">{label}</span>
+                <span className="block text-xs text-muted-foreground">{description}</span>
+              </span>
+              <ArrowUpRight className="size-4 shrink-0 text-muted-foreground group-hover:text-primary" />
+            </Link>
+          ))}
+        </div>
+      </section>
 
       <div className="mt-8 grid gap-4 sm:grid-cols-2">
         {STATS.map((stat) => (
