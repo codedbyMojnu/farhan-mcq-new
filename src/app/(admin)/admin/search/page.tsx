@@ -7,7 +7,11 @@ import { Card, CardContent } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useAuth } from "@/features/auth";
-import { searchQuestions, type QuestionSearchHit } from "@/features/admin-search";
+import {
+  searchQuestions,
+  type QuestionSearchHit,
+  type QuestionSearchScope,
+} from "@/features/admin-search";
 import { examCategoryService } from "@/features/exam-categories";
 import type { ExamCategory } from "@/features/exam-categories";
 import { subExamCategoryService } from "@/features/sub-exam-categories";
@@ -108,7 +112,12 @@ function ResultCard({
         {set.topics && (
           <p className="whitespace-pre-line rounded-md bg-muted/40 p-2 text-xs text-muted-foreground">
             <span className="font-semibold text-foreground">টপিক: </span>
-            {set.topics}
+            {hit.matchedIn.includes("topics") && (
+              <Badge variant="outline" className="mr-1 font-normal">
+                টপিকে মিল
+              </Badge>
+            )}
+            <Highlight text={set.topics} terms={terms} />
           </p>
         )}
 
@@ -198,6 +207,7 @@ export default function AdminSearchPage() {
 
   const [input, setInput] = useState("");
   const [query, setQuery] = useState("");
+  const [scope, setScope] = useState<QuestionSearchScope>("all");
   const [items, setItems] = useState<QuestionSearchHit[]>([]);
   const [total, setTotal] = useState(0);
   const [totalCapped, setTotalCapped] = useState(false);
@@ -265,6 +275,7 @@ export default function AdminSearchPage() {
       try {
         const result = await searchQuestions({
           query,
+          scope,
           limit: PAGE_SIZE,
           ...(cursor && { cursor }),
           ...(categoryId && { categoryId }),
@@ -286,7 +297,7 @@ export default function AdminSearchPage() {
         setLoadingMore(false);
       }
     },
-    [query, categoryId, subCategoryId],
+    [query, scope, categoryId, subCategoryId],
   );
 
   useEffect(() => {
@@ -329,7 +340,7 @@ export default function AdminSearchPage() {
         <div>
           <h1 className="text-2xl font-semibold tracking-tight">অ্যাডমিন সার্চ</h1>
           <p className="text-sm text-muted-foreground">
-            সম্পূর্ণ ডাটাবেসে প্রশ্ন ও ব্যাখ্যায় আংশিক শব্দ খুঁজুন — ক্যাটাগরি,
+            সম্পূর্ণ ডাটাবেসে প্রশ্ন, ব্যাখ্যা ও টপিকে আংশিক শব্দ খুঁজুন — ক্যাটাগরি,
             সাব-ক্যাটাগরি ও প্রশ্নসেটসহ ফলাফল দেখুন।
           </p>
         </div>
@@ -347,7 +358,15 @@ export default function AdminSearchPage() {
               onKeyDown={(e) => {
                 if (e.key === "Enter") setQuery(input.trim());
               }}
-              placeholder="প্রশ্ন বা ব্যাখ্যার যেকোনো অংশ লিখুন (বাংলা বা ইংরেজি)"
+              placeholder={
+                scope === "topics"
+                  ? "শুধু টপিকে খুঁজুন — টপিকের যেকোনো অংশ লিখুন"
+                  : scope === "question"
+                    ? "প্রশ্নের যেকোনো অংশ লিখুন (বাংলা বা ইংরেজি)"
+                    : scope === "explanation"
+                      ? "ব্যাখ্যার যেকোনো অংশ লিখুন"
+                      : "প্রশ্ন, ব্যাখ্যা বা টপিকের যেকোনো অংশ লিখুন"
+              }
               className="h-11 pl-9 pr-9"
               aria-label="প্রশ্ন ও ব্যাখ্যা সার্চ"
             />
@@ -365,6 +384,17 @@ export default function AdminSearchPage() {
 
           <div className="flex flex-wrap items-center gap-2">
             <Filter className="size-4 text-muted-foreground" />
+            <select
+              value={scope}
+              onChange={(e) => setScope(e.target.value as QuestionSearchScope)}
+              className="h-9 min-w-40 rounded-md border border-input bg-background px-2 text-sm"
+              aria-label="সার্চ ক্ষেত্র"
+            >
+              <option value="all">সব ক্ষেত্রে</option>
+              <option value="question">শুধু প্রশ্নে</option>
+              <option value="explanation">শুধু ব্যাখ্যায়</option>
+              <option value="topics">শুধু টপিকে</option>
+            </select>
             <select
               value={categoryId}
               onChange={(e) => {

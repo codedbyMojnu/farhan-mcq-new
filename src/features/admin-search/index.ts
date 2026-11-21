@@ -3,4 +3,5 @@ export type {
   QuestionSearchHit,
   QuestionSearchParams,
   QuestionSearchResult,
+  QuestionSearchScope,
 } from "./types";

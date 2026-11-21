@@ -1,3 +1,5 @@
+export type QuestionSearchScope = "all" | "question" | "explanation" | "topics";
+
 export interface QuestionSearchHit {
   id: string;
   questionText: string;
@@ -11,7 +13,7 @@ export interface QuestionSearchHit {
   topic: string | null;
   subTopic: string | null;
   sortOrder: number;
-  matchedIn: Array<"question" | "explanation">;
+  matchedIn: Array<"question" | "explanation" | "topics">;
   questionSet: {
     id: string;
     title: string;
@@ -41,6 +43,7 @@ export interface QuestionSearchResult {
 
 export interface QuestionSearchParams {
   query: string;
+  scope?: QuestionSearchScope;
   limit?: number;
   cursor?: string;
   categoryId?: string;
