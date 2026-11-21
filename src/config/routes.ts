@@ -57,6 +57,7 @@ export const ROUTES = {
 
   // Admin
   admin: "/admin",
+  adminSearch: "/admin/search",
   adminCategories: "/admin/categories",
   adminSubCategories: "/admin/sub-categories",
   adminRoutines: "/admin/routines",

@@ -15,6 +15,7 @@ import {
   Package,
   Radio,
   Receipt,
+  Search,
   Settings,
   Star,
   User,
@@ -43,6 +44,7 @@ export const memberNav: NavItem[] = [
 
 export const adminNav: NavItem[] = [
   { label: "অ্যাডমিন হোম", href: ROUTES.admin, icon: LayoutDashboard },
+  { label: "অ্যাডমিন সার্চ", href: ROUTES.adminSearch, icon: Search },
   { label: "ক্যাটাগরি", href: ROUTES.adminCategories, icon: FolderOpen },
   { label: "সাব-ক্যাটাগরি", href: ROUTES.adminSubCategories, icon: BookOpen },
   { label: "রুটিন", href: ROUTES.adminRoutines, icon: Calendar },

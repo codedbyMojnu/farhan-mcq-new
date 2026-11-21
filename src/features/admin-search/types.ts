@@ -1,0 +1,49 @@
+export interface QuestionSearchHit {
+  id: string;
+  questionText: string;
+  optionA: string;
+  optionB: string;
+  optionC: string;
+  optionD: string;
+  correctAnswer: string;
+  explanation: string | null;
+  subject: string | null;
+  topic: string | null;
+  subTopic: string | null;
+  sortOrder: number;
+  matchedIn: Array<"question" | "explanation">;
+  questionSet: {
+    id: string;
+    title: string;
+    topics: string | null;
+    date: string;
+    isLive: boolean;
+    isFree: boolean;
+    subExamCategory: {
+      id: string;
+      name: string;
+      examCategory: {
+        id: string;
+        name: string;
+        slug: string;
+      };
+    };
+  };
+}
+
+export interface QuestionSearchResult {
+  query: string;
+  total: number;
+  totalCapped: boolean;
+  items: QuestionSearchHit[];
+  nextCursor: string | null;
+}
+
+export interface QuestionSearchParams {
+  query: string;
+  limit?: number;
+  cursor?: string;
+  categoryId?: string;
+  subCategoryId?: string;
+  questionSetId?: string;
+}
