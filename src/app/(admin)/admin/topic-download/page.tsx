@@ -1,0 +1,262 @@
+"use client";
+
+import { Alert, AlertDescription } from "@/components/ui/alert";
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import { Card, CardContent } from "@/components/ui/card";
+import { Input } from "@/components/ui/input";
+import { Skeleton } from "@/components/ui/skeleton";
+import { useAuth } from "@/features/auth";
+import {
+  createSeedJob,
+  createSeedJobByQuery,
+  downloadSeedJob,
+  downloadSetSeed,
+  getSeedJob,
+  searchTopicSets,
+  type SeedJobStatus,
+  type TopicSetHit,
+} from "@/features/admin-topic-download";
+import {
+  ChevronRight,
+  Download,
+  FileArchive,
+  FileCode2,
+  FolderTree,
+  Search,
+  X,
+} from "lucide-react";
+import Link from "next/link";
+import { useRouter } from "next/navigation";
+import { useCallback, useEffect, useRef, useState } from "react";
+
+const PAGE = 30;
+const DEBOUNCE = 450;
+
+const bnDate = (d: string) =>
+  new Date(d).toLocaleDateString("bn-BD", { year: "numeric", month: "short", day: "numeric" });
+
+export default function AdminTopicDownloadPage() {
+  const router = useRouter();
+  const { user, isLoading: authLoading, isAdmin } = useAuth();
+
+  const [input, setInput] = useState("");
+  const [query, setQuery] = useState("");
+  const [items, setItems] = useState<TopicSetHit[]>([]);
+  const [total, setTotal] = useState(0);
+  const [capped, setCapped] = useState(false);
+  const [nextCursor, setNextCursor] = useState<string | null>(null);
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [selected, setSelected] = useState<Set<string>>(new Set());
+  const [job, setJob] = useState<SeedJobStatus | null>(null);
+  const [busy, setBusy] = useState(false);
+  const pollRef = useRef<ReturnType<typeof setInterval> | null>(null);
+
+  useEffect(() => {
+    if (!authLoading && user && !isAdmin) router.replace("/dashboard");
+  }, [authLoading, user, isAdmin, router]);
+
+  useEffect(() => {
+    const t = setTimeout(() => setQuery(input.trim()), DEBOUNCE);
+    return () => clearTimeout(t);
+  }, [input]);
+
+  const doSearch = useCallback(async (cursor?: string) => {
+    if (query.length < 2) {
+      setItems([]); setTotal(0); setNextCursor(null); setCapped(false);
+      return;
+    }
+    setLoading(true); setError(null);
+    try {
+      const r = await searchTopicSets(query, PAGE, cursor);
+      if (cursor) setItems(prev => [...prev, ...r.items]);
+      else { setItems(r.items); setSelected(new Set()); }
+      setTotal(r.total); setCapped(r.totalCapped); setNextCursor(r.nextCursor);
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "সার্চ ব্যর্থ");
+    } finally {
+      setLoading(false);
+    }
+  }, [query]);
+
+  useEffect(() => { void doSearch(); }, [doSearch]);
+
+  const jobId = job?.id;
+  const jobStatus = job?.status;
+  useEffect(() => {
+    if (pollRef.current) { clearInterval(pollRef.current); pollRef.current = null; }
+    if (!jobId || (jobStatus !== "PENDING" && jobStatus !== "PROCESSING")) return;
+    pollRef.current = setInterval(async () => {
+      try {
+        const next = await getSeedJob(jobId);
+        setJob(next);
+        if (next.status === "DONE" || next.status === "FAILED") {
+          if (pollRef.current) clearInterval(pollRef.current);
+          pollRef.current = null;
+        }
+      } catch { /* keep polling */ }
+    }, 1500);
+    return () => { if (pollRef.current) clearInterval(pollRef.current); };
+  }, [jobId, jobStatus]);
+
+  function toggle(id: string) {
+    setSelected(prev => {
+      const n = new Set(prev);
+      if (n.has(id)) n.delete(id); else n.add(id);
+      return n;
+    });
+  }
+
+  async function startSelected() {
+    if (!selected.size) return;
+    setBusy(true); setError(null);
+    try { setJob({ id: await createSeedJob([...selected]), status: "PENDING", total: selected.size, processed: 0, fileName: null, error: null, createdAt: new Date().toISOString() }); }
+    catch (e) { setError(e instanceof Error ? e.message : "জব শুরু ব্যর্থ"); }
+    finally { setBusy(false); }
+  }
+
+  async function startAll() {
+    if (query.length < 2) return;
+    setBusy(true); setError(null);
+    try {
+      const r = await createSeedJobByQuery(query, 100);
+      setJob({ id: r.jobId, status: "PENDING", total: r.setCount, processed: 0, fileName: null, error: null, createdAt: new Date().toISOString() });
+    } catch (e) { setError(e instanceof Error ? e.message : "জব শুরু ব্যর্থ"); }
+    finally { setBusy(false); }
+  }
+
+  if (authLoading) return <div className="px-4 py-8"><Skeleton className="h-64 w-full" /></div>;
+
+  return (
+    <div className="mx-auto max-w-5xl px-4 py-6 sm:px-6 lg:px-8 page-enter">
+      <header className="mb-5 flex items-start gap-3">
+        <div className="flex size-10 shrink-0 items-center justify-center rounded-lg bg-primary/10">
+          <FolderTree className="size-5 text-primary" />
+        </div>
+        <div>
+          <h1 className="text-2xl font-semibold tracking-tight">টপিক ওয়াইজ প্রশ্নসেট ডাউনলোড</h1>
+          <p className="text-sm text-muted-foreground">
+            টপিকের যেকোনো অংশ দিয়ে পুরো ডাটাবেসে খুঁজুন। প্রতিটি প্রশ্নের ব্যাখ্যা জব সল্যুশন
+            ডাটাবেসের অনুরূপ প্রশ্ন, পরীক্ষার নাম-সাল ও পরিবর্তন বিশ্লেষণসহ seed-ready ফাইলে ডাউনলোড করুন।
+          </p>
+        </div>
+      </header>
+
+      <Card>
+        <CardContent className="space-y-3 py-4">
+          <div className="relative">
+            <Search className="absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
+            <Input
+              autoFocus
+              value={input}
+              onChange={e => setInput(e.target.value)}
+              placeholder="টপিকের নাম লিখুন — যেমন: বাংলাদেশ বিষয়াবলি, সন্ধি, NTRCA"
+              className="h-11 pl-9 pr-9"
+              aria-label="টপিক সার্চ"
+            />
+            {input && (
+              <button onClick={() => setInput("")} className="absolute right-3 top-1/2 -translate-y-1/2 rounded p-0.5 hover:bg-muted" aria-label="পরিষ্কার">
+                <X className="size-4" />
+              </button>
+            )}
+          </div>
+          <div className="flex flex-wrap items-center gap-2">
+            <span className="text-sm text-muted-foreground">
+              {query.length < 2 ? "কমপক্ষে ২টি অক্ষর লিখুন" : loading ? "খোঁজা হচ্ছে..." : `${capped ? `${total}+` : total}টি প্রশ্নসেট পাওয়া গেছে`}
+            </span>
+            <div className="ml-auto flex gap-2">
+              <Button size="sm" variant="outline" disabled={!selected.size || busy} onClick={() => void startSelected()}>
+                <FileCode2 className="mr-1.5 size-4" /> নির্বাচিত ({selected.size})
+              </Button>
+              <Button size="sm" disabled={query.length < 2 || busy} onClick={() => void startAll()}>
+                <FileArchive className="mr-1.5 size-4" /> সব ডাউনলোড
+              </Button>
+            </div>
+          </div>
+        </CardContent>
+      </Card>
+
+      {error && <Alert variant="destructive" className="mt-4"><AlertDescription>{error}</AlertDescription></Alert>}
+
+      {job && (
+        <Card className="mt-4 border-primary/30">
+          <CardContent className="py-4">
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <div>
+                <p className="font-medium">সিড ফাইল তৈরির জব: {job.id}</p>
+                <p className="text-xs text-muted-foreground">
+                  {job.status === "DONE" ? "সম্পন্ন" : job.status === "FAILED" ? `ব্যর্থ: ${job.error}` : `${job.processed}/${job.total} প্রশ্নসেট বিশ্লেষণ করা হয়েছে`}
+                </p>
+              </div>
+              {job.status === "DONE" && (
+                <Button size="sm" onClick={() => void downloadSeedJob(job.id)}>
+                  <Download className="mr-1.5 size-4" /> ZIP ডাউনলোড
+                </Button>
+              )}
+            </div>
+            {(job.status === "PENDING" || job.status === "PROCESSING") && (
+              <div className="mt-3 h-2 overflow-hidden rounded-full bg-muted">
+                <div className="h-full bg-primary transition-all" style={{ width: `${job.total ? (job.processed / job.total) * 100 : 0}%` }} />
+              </div>
+            )}
+          </CardContent>
+        </Card>
+      )}
+
+      {loading && query.length >= 2 && <div className="mt-4 space-y-3">{[0,1,2].map(i => <Skeleton key={i} className="h-32 w-full" />)}</div>}
+
+      {!loading && query.length >= 2 && items.length === 0 && (
+        <Card className="mt-4"><CardContent className="py-12 text-center text-muted-foreground">এই টপিকে কোনো প্রশ্নসেট পাওয়া যায়নি।</CardContent></Card>
+      )}
+
+      {items.length > 0 && (
+        <div className="mt-4 space-y-3">
+          {items.map(s => (
+            <Card key={s.setId} className={selected.has(s.setId) ? "border-primary/50 bg-primary/5" : ""}>
+              <CardContent className="flex items-start gap-3 py-4">
+                <input type="checkbox" checked={selected.has(s.setId)} onChange={() => toggle(s.setId)} className="mt-1 size-4 accent-primary" aria-label={`${s.title} নির্বাচন`} />
+                <div className="min-w-0 flex-1 space-y-1.5">
+                  <nav className="flex flex-wrap items-center gap-1 text-xs text-muted-foreground">
+                    <span className="font-medium text-foreground">{s.examCategory.name}</span>
+                    <ChevronRight className="size-3" />
+                    <span className="font-medium text-foreground">{s.subExamCategory.name}</span>
+                    <ChevronRight className="size-3" />
+                    <span className="truncate">{s.examName}</span>
+                  </nav>
+                  <h3 className="font-semibold leading-snug">{s.title}</h3>
+                  {s.topics && (
+                    <p className="whitespace-pre-line line-clamp-3 rounded bg-muted/40 p-2 text-xs text-muted-foreground">
+                      {s.topics}
+                    </p>
+                  )}
+                  <div className="flex flex-wrap gap-1.5 pt-1">
+                    <Badge variant="outline">{bnDate(s.date)}</Badge>
+                    <Badge variant="outline">{s.questionCount} প্রশ্ন</Badge>
+                    <Badge variant={s.isLive ? "default" : "secondary"}>{s.isLive ? "লাইভ" : "আর্কাইভ"}</Badge>
+                    <Badge variant="outline">{s.setId}</Badge>
+                  </div>
+                </div>
+                <Button
+                  size="sm"
+                  variant="outline"
+                  disabled={busy}
+                  onClick={() => void downloadSetSeed(s.setId, `${s.examName}-${s.subExamCategory.name}.ts`).catch(e => setError(String(e)))}
+                >
+                  <Download className="mr-1.5 size-4" /> সিড ফাইল
+                </Button>
+              </CardContent>
+            </Card>
+          ))}
+          {nextCursor && (
+            <div className="text-center pt-2"><Button variant="outline" onClick={() => void doSearch(nextCursor)} disabled={loading}>আরো দেখুন</Button></div>
+          )}
+        </div>
+      )}
+
+      <p className="mt-8 text-xs text-muted-foreground">
+        <Link href="/admin/search" className="underline">প্রশ্ন/ব্যাখ্যা সার্চ</Link> · প্রতিটি ফাইলে পাবলিক পরীক্ষার মিল, তারিখ, ক্যাটাগরি ও পরিবর্তন বিশ্লেষণ ব্যাখ্যার আগে যোগ করা হয়।
+      </p>
+    </div>
+  );
+}
