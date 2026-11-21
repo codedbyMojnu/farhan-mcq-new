@@ -44,13 +44,13 @@ const QUICK_LINKS = [
   {
     label: "অ্যাডমিন সার্চ",
     description: "পুরো ডাটাবেসে প্রশ্ন ও ব্যাখ্যায় আংশিক শব্দ খুঁজুন",
-    href: ROUTES.adminSearch,
+    href: ROUTES.adminSearch || "/admin/search",
     icon: Search,
   },
   {
     label: "টপিক ডাউনলোড",
     description: "টপিক দিয়ে প্রশ্নসেট খুঁজে seed-ready ফাইল ডাউনলোড করুন",
-    href: ROUTES.adminTopicDownload,
+    href: ROUTES.adminTopicDownload || "/admin/topic-download",
     icon: Download,
   },
 ];
@@ -75,7 +75,7 @@ export default function AdminHomePage() {
           দ্রুত অ্যাক্সেস
         </h2>
         <div className="grid gap-4 sm:grid-cols-2">
-          {QUICK_LINKS.map(({ label, description, href, icon: Icon }) => (
+          {QUICK_LINKS.filter((link) => Boolean(link.href)).map(({ label, description, href, icon: Icon }) => (
             <Link
               key={label}
               href={href}

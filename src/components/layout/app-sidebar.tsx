@@ -38,6 +38,8 @@ interface AppSidebarProps {
 
 function NavLink({ item, onClick }: { item: NavItem; onClick?: () => void }) {
   const pathname = usePathname();
+  // Never hand an undefined href to <Link> (can happen with a stale route chunk).
+  if (!item.href) return null;
   const isActive =
     item.href === "/dashboard" || item.href === "/admin"
       ? pathname === item.href
