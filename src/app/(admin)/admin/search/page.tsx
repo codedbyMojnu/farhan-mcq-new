@@ -21,6 +21,8 @@ import {
   ChevronDown,
   ChevronRight,
   Database,
+  Eye,
+  EyeOff,
   FileQuestion,
   Filter,
   Search,
@@ -70,11 +72,13 @@ function ResultCard({
   terms,
   expanded,
   onToggle,
+  showAnswer,
 }: {
   hit: QuestionSearchHit;
   terms: string[];
   expanded: boolean;
   onToggle: () => void;
+  showAnswer: boolean;
 }) {
   const set = hit.questionSet;
   const sub = set.subExamCategory;
@@ -142,7 +146,7 @@ function ResultCard({
         {/* Options */}
         <ol className="grid gap-1.5 sm:grid-cols-2">
           {options.map((option, idx) => {
-            const correct = OPTION_KEYS[idx] === hit.correctAnswer;
+            const correct = showAnswer && OPTION_KEYS[idx] === hit.correctAnswer;
             return (
               <li
                 key={OPTION_KEYS[idx]}
@@ -164,6 +168,11 @@ function ResultCard({
             );
           })}
         </ol>
+        {!showAnswer && (
+          <p className="text-[11px] text-muted-foreground">
+            উত্তর লুকানো আছে — দেখতে উপরের &quot;উত্তর দেখুন&quot; বাটন টিপুন।
+          </p>
+        )}
 
         {/* Explanation — hidden until clicked */}
         <div className="border-t pt-3">
@@ -211,6 +220,7 @@ export default function AdminSearchPage() {
   const [scope, setScope] = useState<QuestionSearchScope>("all");
   const [mode, setMode] = useState<QuestionSearchMode>("partial");
   const [anyWord, setAnyWord] = useState(false);
+  const [showAnswers, setShowAnswers] = useState(false);
   const [items, setItems] = useState<QuestionSearchHit[]>([]);
   const [total, setTotal] = useState(0);
   const [totalCapped, setTotalCapped] = useState(false);
@@ -454,7 +464,18 @@ export default function AdminSearchPage() {
                 </option>
               ))}
             </select>
-            <span className="ml-auto text-xs text-muted-foreground">
+            <Button
+              type="button"
+              variant={showAnswers ? "secondary" : "outline"}
+              size="sm"
+              onClick={() => setShowAnswers((v) => !v)}
+              aria-pressed={showAnswers}
+              className="ml-auto h-9 gap-1.5"
+            >
+              {showAnswers ? <EyeOff className="size-4" /> : <Eye className="size-4" />}
+              {showAnswers ? "উত্তর লুকান" : "উত্তর দেখুন"}
+            </Button>
+            <span className="text-xs text-muted-foreground">
               {query.length < 2
                 ? "কমপক্ষে ২টি অক্ষর লিখুন"
                 : loading
@@ -503,6 +524,7 @@ export default function AdminSearchPage() {
                 onToggle={() =>
                   setExpanded((prev) => ({ ...prev, [hit.id]: !prev[hit.id] }))
                 }
+                showAnswer={showAnswers}
               />
             ))}
           </div>
