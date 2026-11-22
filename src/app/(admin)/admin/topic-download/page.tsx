@@ -10,6 +10,7 @@ import { useAuth } from "@/features/auth";
 import {
   createSeedJob,
   createSeedJobByQuery,
+  createSeedJobByScope,
   downloadSeedJob,
   downloadSetSeed,
   getSeedJob,
@@ -25,9 +26,15 @@ import {
   FileArchive,
   FileCode2,
   FolderTree,
+  Layers3,
   Search,
   X,
 } from "lucide-react";
+import { examCategoryService, type ExamCategory } from "@/features/exam-categories";
+import {
+  subExamCategoryService,
+  type SubExamCategory,
+} from "@/features/sub-exam-categories";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useRef, useState } from "react";
@@ -56,9 +63,45 @@ export default function AdminTopicDownloadPage() {
   const [busy, setBusy] = useState(false);
   const pollRef = useRef<ReturnType<typeof setInterval> | null>(null);
 
+  // Download mode: topic search vs category/sub-category scope
+  const [mode, setMode] = useState<"topic" | "category">("topic");
+  const [categories, setCategories] = useState<ExamCategory[]>([]);
+  const [subCategories, setSubCategories] = useState<SubExamCategory[]>([]);
+  const [categoryId, setCategoryId] = useState("");
+  const [subCategoryId, setSubCategoryId] = useState("");
+  const [cap, setCap] = useState(200);
+
   useEffect(() => {
     if (!authLoading && user && !isAdmin) router.replace("/dashboard");
   }, [authLoading, user, isAdmin, router]);
+
+  useEffect(() => {
+    examCategoryService
+      .getAll()
+      .then(setCategories)
+      .catch(() => setCategories([]));
+  }, []);
+
+  const selectedCategory = categories.find((c) => c.id === categoryId);
+  useEffect(() => {
+    if (!selectedCategory) {
+      setSubCategories([]);
+      setSubCategoryId("");
+      return;
+    }
+    let cancelled = false;
+    subExamCategoryService
+      .getByCategorySlug(selectedCategory.slug)
+      .then((rows) => {
+        if (!cancelled) setSubCategories(rows);
+      })
+      .catch(() => {
+        if (!cancelled) setSubCategories([]);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [selectedCategory]);
 
   useEffect(() => {
     const t = setTimeout(() => setQuery(input.trim()), DEBOUNCE);
@@ -137,6 +180,34 @@ export default function AdminTopicDownloadPage() {
     finally { setBusy(false); }
   }
 
+  async function startScope(
+    scope: "all" | "category" | "subcategory",
+  ) {
+    setBusy(true);
+    setError(null);
+    try {
+      const r = await createSeedJobByScope({
+        scope,
+        ...(scope === "category" && { categoryId }),
+        ...(scope === "subcategory" && { subCategoryId }),
+        cap,
+      });
+      setJob({
+        id: r.jobId,
+        status: "PENDING",
+        total: r.setCount,
+        processed: 0,
+        fileName: null,
+        error: null,
+        createdAt: new Date().toISOString(),
+      });
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "জব শুরু ব্যর্থ");
+    } finally {
+      setBusy(false);
+    }
+  }
+
   if (authLoading) return <div className="px-4 py-8"><Skeleton className="h-64 w-full" /></div>;
 
   return (
@@ -148,12 +219,51 @@ export default function AdminTopicDownloadPage() {
         <div>
           <h1 className="text-2xl font-semibold tracking-tight">টপিক ওয়াইজ প্রশ্নসেট ডাউনলোড</h1>
           <p className="text-sm text-muted-foreground">
-            টপিকের যেকোনো অংশ দিয়ে পুরো ডাটাবেসে খুঁজুন। প্রতিটি প্রশ্নের ব্যাখ্যা জব সল্যুশন
-            ডাটাবেসের অনুরূপ প্রশ্ন, পরীক্ষার নাম-সাল ও পরিবর্তন বিশ্লেষণসহ seed-ready ফাইলে ডাউনলোড করুন।
+            টপিক সার্চ অথবা ক্যাটাগরি/সাব-ক্যাটাগরি বেছে প্রশ্নসেট ডাউনলোড করুন। প্রতিটি প্রশ্নের
+            ব্যাখ্যা জব সল্যুশন ডাটাবেসের অনুরূপ প্রশ্ন, পরীক্ষার নাম-সাল ও পরিবর্তন বিশ্লেষণসহ seed-ready ফাইলে।
           </p>
         </div>
       </header>
 
+      {/* Mode selector */}
+      <div className="mb-4 grid gap-3 sm:grid-cols-2">
+        <button
+          type="button"
+          onClick={() => setMode("topic")}
+          className={`flex items-center gap-3 rounded-xl border p-4 text-left transition-colors ${
+            mode === "topic" ? "border-primary bg-primary/5" : "hover:border-primary/40"
+          }`}
+        >
+          <span className="flex size-10 shrink-0 items-center justify-center rounded-lg bg-primary/10">
+            <Search className="size-5 text-primary" />
+          </span>
+          <span>
+            <span className="block font-semibold">টপিক দিয়ে খুঁজুন</span>
+            <span className="block text-xs text-muted-foreground">
+              টপিকের আংশিক নামে সার্চ করে নির্বাচিত সেট ডাউনলোড
+            </span>
+          </span>
+        </button>
+        <button
+          type="button"
+          onClick={() => setMode("category")}
+          className={`flex items-center gap-3 rounded-xl border p-4 text-left transition-colors ${
+            mode === "category" ? "border-primary bg-primary/5" : "hover:border-primary/40"
+          }`}
+        >
+          <span className="flex size-10 shrink-0 items-center justify-center rounded-lg bg-primary/10">
+            <Layers3 className="size-5 text-primary" />
+          </span>
+          <span>
+            <span className="block font-semibold">ক্যাটাগরি দিয়ে ডাউনলোড</span>
+            <span className="block text-xs text-muted-foreground">
+              সব ক্যাটাগরি বা নির্দিষ্ট সাব-ক্যাটাগরির সব প্রশ্নসেট
+            </span>
+          </span>
+        </button>
+      </div>
+
+      {mode === "topic" && (
       <Card>
         <CardContent className="space-y-3 py-4">
           <div className="relative">
@@ -187,6 +297,92 @@ export default function AdminTopicDownloadPage() {
           </div>
         </CardContent>
       </Card>
+      )}
+
+      {mode === "category" && (
+        <Card>
+          <CardContent className="space-y-4 py-4">
+            <div>
+              <h2 className="font-semibold">ক্যাটাগরি অনুযায়ী ডাউনলোড</h2>
+              <p className="text-xs text-muted-foreground">
+                সার্চ ছাড়াই সব ক্যাটাগরি অথবা নির্দিষ্ট মূল ক্যাটাগরি/সাব-ক্যাটাগরির সব প্রশ্নসেট seed-ready ZIP ফাইলে পাবেন।
+              </p>
+            </div>
+
+            <div className="flex flex-wrap items-end gap-3">
+              <label className="min-w-52 flex-1 space-y-1">
+                <span className="text-xs font-medium">মূল ক্যাটাগরি</span>
+                <select
+                  value={categoryId}
+                  onChange={(e) => {
+                    setCategoryId(e.target.value);
+                    setSubCategoryId("");
+                  }}
+                  className="h-9 w-full rounded-md border border-input bg-background px-2 text-sm"
+                  aria-label="ডাউনলোড মূল ক্যাটাগরি"
+                >
+                  <option value="">— বেছে নিন —</option>
+                  {categories.map((c) => (
+                    <option key={c.id} value={c.id}>{c.name}</option>
+                  ))}
+                </select>
+              </label>
+              <label className="min-w-52 flex-1 space-y-1">
+                <span className="text-xs font-medium">সাব-ক্যাটাগরি</span>
+                <select
+                  value={subCategoryId}
+                  onChange={(e) => setSubCategoryId(e.target.value)}
+                  disabled={!categoryId}
+                  className="h-9 w-full rounded-md border border-input bg-background px-2 text-sm disabled:opacity-50"
+                  aria-label="ডাউনলোড সাব-ক্যাটাগরি"
+                >
+                  <option value="">সব সাব-ক্যাটাগরি</option>
+                  {subCategories.map((s) => (
+                    <option key={s.id} value={s.id}>{s.name}</option>
+                  ))}
+                </select>
+              </label>
+              <label className="w-32 space-y-1">
+                <span className="text-xs font-medium">সর্বোচ্চ সেট</span>
+                <Input
+                  type="number"
+                  min={1}
+                  max={500}
+                  value={cap}
+                  onChange={(e) => setCap(Math.min(500, Math.max(1, Number(e.target.value) || 1)))}
+                  className="h-9"
+                  aria-label="সর্বোচ্চ প্রশ্নসেট সংখ্যা"
+                />
+              </label>
+            </div>
+
+            <div className="flex flex-wrap gap-2 border-t pt-3">
+              <Button size="sm" disabled={busy} onClick={() => void startScope("all")}>
+                <FileArchive className="mr-1.5 size-4" /> সব ক্যাটাগরির সব সেট
+              </Button>
+              <Button
+                size="sm"
+                variant="outline"
+                disabled={busy || !categoryId}
+                onClick={() => void startScope("category")}
+              >
+                <FolderTree className="mr-1.5 size-4" /> নির্বাচিত ক্যাটাগরির সব সেট
+              </Button>
+              <Button
+                size="sm"
+                variant="outline"
+                disabled={busy || !subCategoryId}
+                onClick={() => void startScope("subcategory")}
+              >
+                <FileCode2 className="mr-1.5 size-4" /> নির্বাচিত সাব-ক্যাটাগরির সব সেট
+              </Button>
+            </div>
+            <p className="text-[11px] text-muted-foreground">
+              বড় স্কোপে বিশ্লেষণ সময় বেশি লাগতে পারে। প্রতি প্রশ্নের ব্যাখ্যা জব সল্যুশন মিল বিশ্লেষণসহ তৈরি হয়, তাই সর্বোচ্চ সেট সংখ্যা সীমিত রাখুন।
+            </p>
+          </CardContent>
+        </Card>
+      )}
 
       {error && <Alert variant="destructive" className="mt-4"><AlertDescription>{error}</AlertDescription></Alert>}
 
@@ -215,13 +411,13 @@ export default function AdminTopicDownloadPage() {
         </Card>
       )}
 
-      {loading && query.length >= 2 && <div className="mt-4 space-y-3">{[0,1,2].map(i => <Skeleton key={i} className="h-32 w-full" />)}</div>}
+      {mode === "topic" && loading && query.length >= 2 && <div className="mt-4 space-y-3">{[0,1,2].map(i => <Skeleton key={i} className="h-32 w-full" />)}</div>}
 
-      {!loading && query.length >= 2 && items.length === 0 && (
+      {mode === "topic" && !loading && query.length >= 2 && items.length === 0 && (
         <Card className="mt-4"><CardContent className="py-12 text-center text-muted-foreground">এই টপিকে কোনো প্রশ্নসেট পাওয়া যায়নি।</CardContent></Card>
       )}
 
-      {items.length > 0 && (
+      {mode === "topic" && items.length > 0 && (
         <div className="mt-4 space-y-3">
           {items.map(s => (
             <Card key={s.setId} className={selected.has(s.setId) ? "border-primary/50 bg-primary/5" : ""}>

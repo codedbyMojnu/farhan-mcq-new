@@ -63,6 +63,26 @@ export async function createSeedJobByQuery(query: string, cap = 100): Promise<{ 
   return { jobId: body.data.jobId, setCount: body.data.setCount };
 }
 
+export interface ScopeJobParams {
+  scope: 'all' | 'category' | 'subcategory';
+  categoryId?: string;
+  subCategoryId?: string;
+  cap?: number;
+}
+
+export async function createSeedJobByScope(
+  params: ScopeJobParams,
+): Promise<{ jobId: string; setCount: number }> {
+  const res = await fetch(`/api${API}/jobs/by-scope`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...authHeaders() },
+    body: JSON.stringify(params),
+  });
+  if (!res.ok) throw new Error(`Job start failed (${res.status})`);
+  const body = await res.json();
+  return { jobId: body.data.jobId, setCount: body.data.setCount };
+}
+
 export async function getSeedJob(id: string): Promise<SeedJobStatus> {
   const res = await apiClient.get<{ data: SeedJobStatus }>(`${API}/jobs/${id}`);
   return res.data;
