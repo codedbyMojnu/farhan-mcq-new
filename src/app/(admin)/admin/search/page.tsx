@@ -10,6 +10,7 @@ import { useAuth } from "@/features/auth";
 import {
   searchQuestions,
   type QuestionSearchHit,
+  type QuestionSearchMode,
   type QuestionSearchScope,
 } from "@/features/admin-search";
 import { examCategoryService } from "@/features/exam-categories";
@@ -208,6 +209,8 @@ export default function AdminSearchPage() {
   const [input, setInput] = useState("");
   const [query, setQuery] = useState("");
   const [scope, setScope] = useState<QuestionSearchScope>("all");
+  const [mode, setMode] = useState<QuestionSearchMode>("partial");
+  const [anyWord, setAnyWord] = useState(false);
   const [items, setItems] = useState<QuestionSearchHit[]>([]);
   const [total, setTotal] = useState(0);
   const [totalCapped, setTotalCapped] = useState(false);
@@ -276,6 +279,8 @@ export default function AdminSearchPage() {
         const result = await searchQuestions({
           query,
           scope,
+          mode,
+          anyWord,
           limit: PAGE_SIZE,
           ...(cursor && { cursor }),
           ...(categoryId && { categoryId }),
@@ -297,7 +302,7 @@ export default function AdminSearchPage() {
         setLoadingMore(false);
       }
     },
-    [query, scope, categoryId, subCategoryId],
+    [query, scope, mode, anyWord, categoryId, subCategoryId],
   );
 
   useEffect(() => {
@@ -305,13 +310,15 @@ export default function AdminSearchPage() {
   }, [doSearch]);
 
   const terms = useMemo(
-    () => query.split(/\s+/).filter(Boolean).slice(0, 8),
-    [query],
+    () => (mode === "exact" ? [query] : query.split(/\s+/).filter(Boolean).slice(0, 8)),
+    [query, mode],
   );
 
   function clearAll() {
     setInput("");
     setQuery("");
+    setMode("partial");
+    setAnyWord(false);
     setCategoryId("");
     setSubCategoryId("");
     setItems([]);
@@ -340,8 +347,8 @@ export default function AdminSearchPage() {
         <div>
           <h1 className="text-2xl font-semibold tracking-tight">অ্যাডমিন সার্চ</h1>
           <p className="text-sm text-muted-foreground">
-            সম্পূর্ণ ডাটাবেসে প্রশ্ন, ব্যাখ্যা ও টপিকে আংশিক শব্দ খুঁজুন — ক্যাটাগরি,
-            সাব-ক্যাটাগরি ও প্রশ্নসেটসহ ফলাফল দেখুন।
+            সম্পূর্ণ ডাটাবেসে প্রশ্ন, ব্যাখ্যা ও টপিকে আংশিক শব্দ বা নির্ণায়ক শব্দক্রম
+            দিয়ে খুঁজুন — ক্যাটাগরি, সাব-ক্যাটাগরি ও প্রশ্নসেটসহ ফলাফল দেখুন।
           </p>
         </div>
       </header>
@@ -359,13 +366,15 @@ export default function AdminSearchPage() {
                 if (e.key === "Enter") setQuery(input.trim());
               }}
               placeholder={
-                scope === "topics"
-                  ? "শুধু টপিকে খুঁজুন — টপিকের যেকোনো অংশ লিখুন"
-                  : scope === "question"
-                    ? "প্রশ্নের যেকোনো অংশ লিখুন (বাংলা বা ইংরেজি)"
-                    : scope === "explanation"
-                      ? "ব্যাখ্যার যেকোনো অংশ লিখুন"
-                      : "প্রশ্ন, ব্যাখ্যা বা টপিকের যেকোনো অংশ লিখুন"
+                mode === "exact"
+                  ? "নির্ণায়ক মিল: পুরো বাক্য/শব্দক্রম লিখুন (যেভাবে আছে)"
+                  : scope === "topics"
+                    ? "শুধু টপিকে খুঁজুন — টপিকের যেকোনো অংশ লিখুন"
+                    : scope === "question"
+                      ? "প্রশ্নের যেকোনো অংশ লিখুন (বাংলা বা ইংরেজি)"
+                      : scope === "explanation"
+                        ? "ব্যাখ্যার যেকোনো অংশ লিখুন"
+                        : "প্রশ্ন, ব্যাখ্যা বা টপিকের যেকোনো অংশ লিখুন"
               }
               className="h-11 pl-9 pr-9"
               aria-label="প্রশ্ন ও ব্যাখ্যা সার্চ"
@@ -384,6 +393,26 @@ export default function AdminSearchPage() {
 
           <div className="flex flex-wrap items-center gap-2">
             <Filter className="size-4 text-muted-foreground" />
+            <select
+              value={mode}
+              onChange={(e) => setMode(e.target.value as QuestionSearchMode)}
+              className="h-9 min-w-44 rounded-md border border-input bg-background px-2 text-sm"
+              aria-label="মিলের ধরন"
+            >
+              <option value="partial">আংশিক শব্দ (Partial)</option>
+              <option value="exact">নির্ণায়ক ক্রম (Exact)</option>
+            </select>
+            {mode === "partial" && (
+              <label className="flex h-9 cursor-pointer items-center gap-1.5 rounded-md border px-2 text-xs">
+                <input
+                  type="checkbox"
+                  checked={anyWord}
+                  onChange={(e) => setAnyWord(e.target.checked)}
+                  className="size-3.5 accent-primary"
+                />
+                যেকোনো শব্দ
+              </label>
+            )}
             <select
               value={scope}
               onChange={(e) => setScope(e.target.value as QuestionSearchScope)}

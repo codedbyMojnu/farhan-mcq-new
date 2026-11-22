@@ -1,5 +1,7 @@
 export type QuestionSearchScope = "all" | "question" | "explanation" | "topics";
 
+export type QuestionSearchMode = "partial" | "exact";
+
 export interface QuestionSearchHit {
   id: string;
   questionText: string;
@@ -44,6 +46,8 @@ export interface QuestionSearchResult {
 export interface QuestionSearchParams {
   query: string;
   scope?: QuestionSearchScope;
+  mode?: QuestionSearchMode;
+  anyWord?: boolean;
   limit?: number;
   cursor?: string;
   categoryId?: string;
