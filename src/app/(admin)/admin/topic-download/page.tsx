@@ -18,7 +18,9 @@ import {
   type TopicSetHit,
 } from "@/features/admin-topic-download";
 import {
+  ChevronDown,
   ChevronRight,
+  ChevronUp,
   Download,
   FileArchive,
   FileCode2,
@@ -49,6 +51,7 @@ export default function AdminTopicDownloadPage() {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [selected, setSelected] = useState<Set<string>>(new Set());
+  const [expandedTopics, setExpandedTopics] = useState<Set<string>>(new Set());
   const [job, setJob] = useState<SeedJobStatus | null>(null);
   const [busy, setBusy] = useState(false);
   const pollRef = useRef<ReturnType<typeof setInterval> | null>(null);
@@ -102,6 +105,14 @@ export default function AdminTopicDownloadPage() {
 
   function toggle(id: string) {
     setSelected(prev => {
+      const n = new Set(prev);
+      if (n.has(id)) n.delete(id); else n.add(id);
+      return n;
+    });
+  }
+
+  function toggleTopics(id: string) {
+    setExpandedTopics(prev => {
       const n = new Set(prev);
       if (n.has(id)) n.delete(id); else n.add(id);
       return n;
@@ -226,9 +237,34 @@ export default function AdminTopicDownloadPage() {
                   </nav>
                   <h3 className="font-semibold leading-snug">{s.title}</h3>
                   {s.topics && (
-                    <p className="whitespace-pre-line line-clamp-3 rounded bg-muted/40 p-2 text-xs text-muted-foreground">
-                      {s.topics}
-                    </p>
+                    <div className="rounded-lg border bg-muted/30">
+                      <div className="flex items-center justify-between gap-2 border-b px-3 py-1.5">
+                        <span className="text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">
+                          টপিক / সিলেবাস
+                        </span>
+                        <button
+                          type="button"
+                          onClick={() => toggleTopics(s.setId)}
+                          className="inline-flex items-center gap-1 rounded px-1.5 py-0.5 text-[11px] font-medium text-primary hover:bg-primary/10"
+                          aria-expanded={expandedTopics.has(s.setId)}
+                        >
+                          {expandedTopics.has(s.setId) ? (
+                            <><ChevronUp className="size-3" /> সংকুচিত করুন</>
+                          ) : (
+                            <><ChevronDown className="size-3" /> পুরো দেখুন</>
+                          )}
+                        </button>
+                      </div>
+                      <p
+                        className={`whitespace-pre-wrap px-3 py-2 text-sm leading-relaxed text-foreground/80 ${
+                          expandedTopics.has(s.setId)
+                            ? "max-h-96 overflow-y-auto"
+                            : "max-h-28 overflow-y-auto"
+                        }`}
+                      >
+                        {s.topics}
+                      </p>
+                    </div>
                   )}
                   <div className="flex flex-wrap gap-1.5 pt-1">
                     <Badge variant="outline">{bnDate(s.date)}</Badge>
