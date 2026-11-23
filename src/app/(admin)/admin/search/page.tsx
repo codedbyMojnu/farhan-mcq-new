@@ -13,6 +13,12 @@ import {
   type QuestionSearchMode,
   type QuestionSearchScope,
 } from "@/features/admin-search";
+import {
+  createSeedJobByQuestions,
+  downloadSeedJob,
+  getSeedJob,
+  type SeedJobStatus,
+} from "@/features/admin-topic-download";
 import { examCategoryService } from "@/features/exam-categories";
 import type { ExamCategory } from "@/features/exam-categories";
 import { subExamCategoryService } from "@/features/sub-exam-categories";
@@ -23,6 +29,7 @@ import {
   Database,
   Eye,
   EyeOff,
+  FileCode2,
   FileQuestion,
   Filter,
   Search,
@@ -73,12 +80,16 @@ function ResultCard({
   expanded,
   onToggle,
   showAnswer,
+  selected,
+  onSelect,
 }: {
   hit: QuestionSearchHit;
   terms: string[];
   expanded: boolean;
   onToggle: () => void;
   showAnswer: boolean;
+  selected: boolean;
+  onSelect: () => void;
 }) {
   const set = hit.questionSet;
   const sub = set.subExamCategory;
@@ -129,6 +140,13 @@ function ResultCard({
         {/* Question */}
         <div>
           <div className="mb-1 flex items-center gap-2">
+            <input
+              type="checkbox"
+              checked={selected}
+              onChange={onSelect}
+              className="size-4 accent-primary"
+              aria-label="এই প্রশ্নটি সিড ফাইলে যোগ করুন"
+            />
             <span className="flex size-6 items-center justify-center rounded-full bg-primary text-xs font-bold text-primary-foreground">
               {hit.sortOrder}
             </span>
@@ -221,6 +239,9 @@ export default function AdminSearchPage() {
   const [mode, setMode] = useState<QuestionSearchMode>("partial");
   const [anyWord, setAnyWord] = useState(false);
   const [showAnswers, setShowAnswers] = useState(false);
+  const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());
+  const [seedJob, setSeedJob] = useState<SeedJobStatus | null>(null);
+  const [seedBusy, setSeedBusy] = useState(false);
   const [items, setItems] = useState<QuestionSearchHit[]>([]);
   const [total, setTotal] = useState(0);
   const [totalCapped, setTotalCapped] = useState(false);
@@ -301,6 +322,7 @@ export default function AdminSearchPage() {
         } else {
           setItems(result.items);
           setExpanded({});
+          setSelectedIds(new Set());
         }
         setTotal(result.total);
         setTotalCapped(result.totalCapped);
@@ -323,6 +345,44 @@ export default function AdminSearchPage() {
     () => (mode === "exact" ? [query] : query.split(/\s+/).filter(Boolean).slice(0, 8)),
     [query, mode],
   );
+
+  function toggleSelected(id: string) {
+    setSelectedIds(prev => {
+      const n = new Set(prev);
+      if (n.has(id)) n.delete(id); else n.add(id);
+      return n;
+    });
+  }
+
+  async function downloadSelectedSeed() {
+    if (!selectedIds.size) return;
+    setSeedBusy(true);
+    try {
+      const r = await createSeedJobByQuestions([...selectedIds]);
+      setSeedJob({ id: r.jobId, status: 'PENDING', total: r.questionCount, processed: 0, fileName: null, error: null, createdAt: new Date().toISOString() });
+    } catch (e) {
+      setError(e instanceof Error ? e.message : 'সিড জব শুরু ব্যর্থ');
+    } finally {
+      setSeedBusy(false);
+    }
+  }
+
+  const seedJobId = seedJob?.id;
+  const seedJobStatus = seedJob?.status;
+  useEffect(() => {
+    if (!seedJobId || (seedJobStatus !== 'PENDING' && seedJobStatus !== 'PROCESSING')) return;
+    const t = setInterval(async () => {
+      try {
+        const next = await getSeedJob(seedJobId);
+        setSeedJob(next);
+        if (next.status === 'DONE' || next.status === 'FAILED') {
+          clearInterval(t);
+          if (next.status === 'DONE') void downloadSeedJob(next.id);
+        }
+      } catch { /* keep polling */ }
+    }, 1500);
+    return () => clearInterval(t);
+  }, [seedJobId, seedJobStatus]);
 
   function clearAll() {
     setInput("");
@@ -466,6 +526,16 @@ export default function AdminSearchPage() {
             </select>
             <Button
               type="button"
+              size="sm"
+              disabled={!selectedIds.size || seedBusy}
+              onClick={() => void downloadSelectedSeed()}
+              className="h-9 gap-1.5"
+            >
+              <FileCode2 className="mr-1.5 size-4" />
+              {seedBusy ? "তৈরি হচ্ছে..." : `সিড ফাইল (${selectedIds.size})`}
+            </Button>
+            <Button
+              type="button"
               variant={showAnswers ? "secondary" : "outline"}
               size="sm"
               onClick={() => setShowAnswers((v) => !v)}
@@ -525,6 +595,8 @@ export default function AdminSearchPage() {
                   setExpanded((prev) => ({ ...prev, [hit.id]: !prev[hit.id] }))
                 }
                 showAnswer={showAnswers}
+                selected={selectedIds.has(hit.id)}
+                onSelect={() => toggleSelected(hit.id)}
               />
             ))}
           </div>

@@ -8,7 +8,14 @@ import { Input } from "@/components/ui/input";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useAuth } from "@/features/auth";
 import {
+  searchQuestions,
+  type QuestionSearchHit,
+  type QuestionSearchMode,
+  type QuestionSearchScope,
+} from "@/features/admin-search";
+import {
   createSeedJob,
+  createSeedJobByQuestions,
   createSeedJobByQuery,
   createSeedJobByScope,
   downloadSeedJob,
@@ -64,7 +71,17 @@ export default function AdminTopicDownloadPage() {
   const pollRef = useRef<ReturnType<typeof setInterval> | null>(null);
 
   // Download mode: topic search vs category/sub-category scope
-  const [mode, setMode] = useState<"topic" | "category">("topic");
+  const [mode, setMode] = useState<"topic" | "category" | "questions">("topic");
+
+  // Admin-search (question/explanation) inside this page
+  const [qInput, setQInput] = useState("");
+  const [qQuery, setQQuery] = useState("");
+  const [qMode, setQMode] = useState<QuestionSearchMode>("partial");
+  const [qAnyWord, setQAnyWord] = useState(false);
+  const [qScope, setQScope] = useState<QuestionSearchScope>("all");
+  const [qItems, setQItems] = useState<QuestionSearchHit[]>([]);
+  const [qSelected, setQSelected] = useState<Set<string>>(new Set());
+  const [qLoading, setQLoading] = useState(false);
   const [categories, setCategories] = useState<ExamCategory[]>([]);
   const [subCategories, setSubCategories] = useState<SubExamCategory[]>([]);
   const [categoryId, setCategoryId] = useState("");
@@ -127,6 +144,49 @@ export default function AdminTopicDownloadPage() {
   }, [query]);
 
   useEffect(() => { void doSearch(); }, [doSearch]);
+
+  // debounce question search input
+  useEffect(() => {
+    const t = setTimeout(() => setQQuery(qInput.trim()), DEBOUNCE);
+    return () => clearTimeout(t);
+  }, [qInput]);
+
+  const doQuestionSearch = useCallback(async () => {
+    if (qQuery.length < 2) { setQItems([]); setQSelected(new Set()); return; }
+    setQLoading(true); setError(null);
+    try {
+      const r = await searchQuestions({ query: qQuery, mode: qMode, anyWord: qAnyWord, scope: qScope, limit: 20 });
+      setQItems(r.items);
+      setQSelected(new Set());
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "প্রশ্ন সার্চ ব্যর্থ");
+    } finally {
+      setQLoading(false);
+    }
+  }, [qQuery, qMode, qAnyWord, qScope]);
+
+  useEffect(() => { void doQuestionSearch(); }, [doQuestionSearch]);
+
+  function toggleQSelected(id: string) {
+    setQSelected(prev => {
+      const n = new Set(prev);
+      if (n.has(id)) n.delete(id); else n.add(id);
+      return n;
+    });
+  }
+
+  async function downloadSelectedQuestions() {
+    if (!qSelected.size) return;
+    setBusy(true); setError(null);
+    try {
+      const r = await createSeedJobByQuestions([...qSelected]);
+      setJob({ id: r.jobId, status: "PENDING", total: r.questionCount, processed: 0, fileName: null, error: null, createdAt: new Date().toISOString() });
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "জব শুরু ব্যর্থ");
+    } finally {
+      setBusy(false);
+    }
+  }
 
   const jobId = job?.id;
   const jobStatus = job?.status;
@@ -226,7 +286,7 @@ export default function AdminTopicDownloadPage() {
       </header>
 
       {/* Mode selector */}
-      <div className="mb-4 grid gap-3 sm:grid-cols-2">
+      <div className="mb-4 grid gap-3 sm:grid-cols-3">
         <button
           type="button"
           onClick={() => setMode("topic")}
@@ -258,6 +318,23 @@ export default function AdminTopicDownloadPage() {
             <span className="block font-semibold">ক্যাটাগরি দিয়ে ডাউনলোড</span>
             <span className="block text-xs text-muted-foreground">
               সব ক্যাটাগরি বা নির্দিষ্ট সাব-ক্যাটাগরির সব প্রশ্নসেট
+            </span>
+          </span>
+        </button>
+        <button
+          type="button"
+          onClick={() => setMode("questions")}
+          className={`flex items-center gap-3 rounded-xl border p-4 text-left transition-colors ${
+            mode === "questions" ? "border-primary bg-primary/5" : "hover:border-primary/40"
+          }`}
+        >
+          <span className="flex size-10 shrink-0 items-center justify-center rounded-lg bg-primary/10">
+            <FileCode2 className="size-5 text-primary" />
+          </span>
+          <span>
+            <span className="block font-semibold">প্রশ্ন সার্চ → সিড ফাইল</span>
+            <span className="block text-xs text-muted-foreground">
+              প্রশ্ন/ব্যাখ্যা সার্চ করে নির্বাচিত প্রশ্ন ডাউনলোড
             </span>
           </span>
         </button>
@@ -382,6 +459,74 @@ export default function AdminTopicDownloadPage() {
             </p>
           </CardContent>
         </Card>
+      )}
+
+      {mode === "questions" && (
+        <Card>
+          <CardContent className="space-y-3 py-4">
+            <div className="relative">
+              <Search className="absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
+              <Input
+                value={qInput}
+                onChange={(e) => setQInput(e.target.value)}
+                placeholder="প্রশ্ন বা ব্যাখ্যার যেকোনো অংশ লিখুন (বাংলা বা ইংরেজি)"
+                className="h-11 pl-9 pr-9"
+                aria-label="প্রশ্ন সার্চ"
+              />
+              {qInput && (
+                <button onClick={() => setQInput("")} className="absolute right-3 top-1/2 -translate-y-1/2 rounded p-0.5 hover:bg-muted" aria-label="পরিষ্কার">
+                  <X className="size-4" />
+                </button>
+              )}
+            </div>
+            <div className="flex flex-wrap items-center gap-2">
+              <select value={qMode} onChange={(e) => setQMode(e.target.value as QuestionSearchMode)} className="h-9 rounded-md border border-input bg-background px-2 text-sm" aria-label="প্রশ্ন মিলের ধরন">
+                <option value="partial">আংশিক শব্দ</option>
+                <option value="exact">নির্ণায়ক ক্রম</option>
+              </select>
+              {qMode === "partial" && (
+                <label className="flex h-9 cursor-pointer items-center gap-1.5 rounded-md border px-2 text-xs">
+                  <input type="checkbox" checked={qAnyWord} onChange={(e) => setQAnyWord(e.target.checked)} className="size-3.5 accent-primary" /> যেকোনো শব্দ
+                </label>
+              )}
+              <select value={qScope} onChange={(e) => setQScope(e.target.value as QuestionSearchScope)} className="h-9 rounded-md border border-input bg-background px-2 text-sm" aria-label="প্রশ্ন সার্চ ক্ষেত্র">
+                <option value="all">সব ক্ষেত্রে</option>
+                <option value="question">শুধু প্রশ্নে</option>
+                <option value="explanation">শুধু ব্যাখ্যায়</option>
+                <option value="topics">শুধু টপিকে</option>
+              </select>
+              <Button size="sm" disabled={!qSelected.size || busy} onClick={() => void downloadSelectedQuestions()} className="ml-auto h-9">
+                <FileCode2 className="mr-1.5 size-4" /> নির্বাচিত প্রশ্ন ({qSelected.size})
+              </Button>
+            </div>
+            <p className="text-xs text-muted-foreground">
+              {qQuery.length < 2 ? "কমপক্ষে ২টি অক্ষর লিখুন" : qLoading ? "খোঁজা হচ্ছে..." : `${qItems.length}টি প্রশ্ন দেখাচ্ছে (সর্বোচ্চ ২০)`}
+            </p>
+          </CardContent>
+        </Card>
+      )}
+
+      {mode === "questions" && qItems.length > 0 && (
+        <div className="mt-4 max-h-[540px] space-y-2 overflow-y-auto rounded-lg border p-3">
+          {qItems.map((hit) => (
+            <label key={hit.id} className={`flex cursor-pointer items-start gap-3 rounded-md border p-2.5 ${qSelected.has(hit.id) ? "border-primary/40 bg-primary/5" : "border-transparent"}`}>
+              <input type="checkbox" checked={qSelected.has(hit.id)} onChange={() => toggleQSelected(hit.id)} className="mt-1 size-4 accent-primary" aria-label="প্রশ্ন নির্বাচন" />
+              <div className="min-w-0 flex-1 space-y-1">
+                <p className="text-xs text-muted-foreground">
+                  {hit.questionSet.subExamCategory.examCategory.name} › {hit.questionSet.subExamCategory.name} › {hit.questionSet.title}
+                </p>
+                <p className="text-sm font-medium">{hit.questionText}</p>
+                <div className="flex flex-wrap gap-1">
+                  {[hit.optionA, hit.optionB, hit.optionC, hit.optionD].map((op, i) => (
+                    <Badge key={i} variant={["A","B","C","D"][i] === hit.correctAnswer ? "default" : "outline"} className="font-normal">
+                      {["ক","খ","গ","ঘ"][i]}) {op.slice(0, 40)}
+                    </Badge>
+                  ))}
+                </div>
+              </div>
+            </label>
+          ))}
+        </div>
       )}
 
       {error && <Alert variant="destructive" className="mt-4"><AlertDescription>{error}</AlertDescription></Alert>}
