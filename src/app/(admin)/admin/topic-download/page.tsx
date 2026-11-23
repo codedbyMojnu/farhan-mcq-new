@@ -495,6 +495,20 @@ export default function AdminTopicDownloadPage() {
                 <option value="explanation">শুধু ব্যাখ্যায়</option>
                 <option value="topics">শুধু টপিকে</option>
               </select>
+              <Button
+                size="sm"
+                variant="ghost"
+                disabled={!qItems.length}
+                onClick={() =>
+                  setQSelected((prev) => {
+                    const all = qItems.every((i) => prev.has(i.id));
+                    return all ? new Set() : new Set(qItems.map((i) => i.id));
+                  })
+                }
+                className="h-9"
+              >
+                {qItems.length > 0 && qItems.every((i) => qSelected.has(i.id)) ? "সব বাতিল" : "সব নির্বাচন"}
+              </Button>
               <Button size="sm" disabled={!qSelected.size || busy} onClick={() => void downloadSelectedQuestions()} className="ml-auto h-9">
                 <FileCode2 className="mr-1.5 size-4" /> নির্বাচিত প্রশ্ন ({qSelected.size})
               </Button>

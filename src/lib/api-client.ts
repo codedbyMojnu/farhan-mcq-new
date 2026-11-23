@@ -2,7 +2,8 @@ const API_BASE_URL =
   process.env.NEXT_PUBLIC_API_URL ||
   (typeof window !== "undefined" ? "/api" : "http://localhost:3002/api");
 /** Default request timeout in milliseconds */
-const REQUEST_TIMEOUT = 15_000;
+// Admin search over 600k+ questions can take a few seconds on broad terms.
+const REQUEST_TIMEOUT = 60_000;
 
 export class ApiError extends Error {
   public details?: { field: string; message: string }[];

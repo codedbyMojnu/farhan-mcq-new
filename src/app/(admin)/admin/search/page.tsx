@@ -526,6 +526,21 @@ export default function AdminSearchPage() {
             </select>
             <Button
               type="button"
+              variant="ghost"
+              size="sm"
+              disabled={!items.length}
+              onClick={() =>
+                setSelectedIds((prev) => {
+                  const all = items.every((i) => prev.has(i.id));
+                  return all ? new Set() : new Set(items.map((i) => i.id));
+                })
+              }
+              className="h-9"
+            >
+              {items.length > 0 && items.every((i) => selectedIds.has(i.id)) ? "সব বাতিল" : "সব নির্বাচন"}
+            </Button>
+            <Button
+              type="button"
               size="sm"
               disabled={!selectedIds.size || seedBusy}
               onClick={() => void downloadSelectedSeed()}
