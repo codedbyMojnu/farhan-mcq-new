@@ -14,6 +14,7 @@ import {
   type QuestionSearchScope,
 } from "@/features/admin-search";
 import {
+  createDocxJobByQuestions,
   createSeedJobByQuestions,
   downloadSeedJob,
   getSeedJob,
@@ -31,6 +32,7 @@ import {
   EyeOff,
   FileCode2,
   FileQuestion,
+  FileText,
   Filter,
   Search,
   X,
@@ -242,6 +244,7 @@ export default function AdminSearchPage() {
   const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());
   const [seedJob, setSeedJob] = useState<SeedJobStatus | null>(null);
   const [seedBusy, setSeedBusy] = useState(false);
+  const [docxBusy, setDocxBusy] = useState(false);
   const [items, setItems] = useState<QuestionSearchHit[]>([]);
   const [total, setTotal] = useState(0);
   const [totalCapped, setTotalCapped] = useState(false);
@@ -364,6 +367,22 @@ export default function AdminSearchPage() {
       setError(e instanceof Error ? e.message : 'সিড জব শুরু ব্যর্থ');
     } finally {
       setSeedBusy(false);
+    }
+  }
+
+  async function downloadSelectedDocx() {
+    if (!selectedIds.size) return;
+    setDocxBusy(true);
+    try {
+      const r = await createDocxJobByQuestions([...selectedIds], {
+        showAnswer: showAnswers,
+        showExplanation: false,
+      });
+      setSeedJob({ id: r.jobId, status: 'PENDING', total: r.questionCount, processed: 0, fileName: null, error: null, createdAt: new Date().toISOString() });
+    } catch (e) {
+      setError(e instanceof Error ? e.message : 'ওয়ার্ড জব শুরু ব্যর্থ');
+    } finally {
+      setDocxBusy(false);
     }
   }
 
@@ -542,12 +561,23 @@ export default function AdminSearchPage() {
             <Button
               type="button"
               size="sm"
-              disabled={!selectedIds.size || seedBusy}
+              disabled={!selectedIds.size || seedBusy || docxBusy}
               onClick={() => void downloadSelectedSeed()}
               className="h-9 gap-1.5"
             >
               <FileCode2 className="mr-1.5 size-4" />
               {seedBusy ? "তৈরি হচ্ছে..." : `সিড ফাইল (${selectedIds.size})`}
+            </Button>
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              disabled={!selectedIds.size || docxBusy || seedBusy}
+              onClick={() => void downloadSelectedDocx()}
+              className="h-9 gap-1.5"
+            >
+              <FileText className="mr-1.5 size-4" />
+              {docxBusy ? "তৈরি হচ্ছে..." : `ওয়ার্ড (.docx) (${selectedIds.size})`}
             </Button>
             <Button
               type="button"

@@ -14,6 +14,7 @@ import {
   type QuestionSearchScope,
 } from "@/features/admin-search";
 import {
+  createDocxJobByQuestions,
   createSeedJob,
   createSeedJobByQuestions,
   createSeedJobByQuery,
@@ -32,6 +33,7 @@ import {
   Download,
   FileArchive,
   FileCode2,
+  FileText,
   FolderTree,
   Layers3,
   Search,
@@ -183,6 +185,19 @@ export default function AdminTopicDownloadPage() {
       setJob({ id: r.jobId, status: "PENDING", total: r.questionCount, processed: 0, fileName: null, error: null, createdAt: new Date().toISOString() });
     } catch (e) {
       setError(e instanceof Error ? e.message : "জব শুরু ব্যর্থ");
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function downloadSelectedDocx() {
+    if (!qSelected.size) return;
+    setBusy(true); setError(null);
+    try {
+      const r = await createDocxJobByQuestions([...qSelected]);
+      setJob({ id: r.jobId, status: "PENDING", total: r.questionCount, processed: 0, fileName: null, error: null, createdAt: new Date().toISOString() });
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "ওয়ার্ড জব শুরু ব্যর্থ");
     } finally {
       setBusy(false);
     }
@@ -509,8 +524,11 @@ export default function AdminTopicDownloadPage() {
               >
                 {qItems.length > 0 && qItems.every((i) => qSelected.has(i.id)) ? "সব বাতিল" : "সব নির্বাচন"}
               </Button>
-              <Button size="sm" disabled={!qSelected.size || busy} onClick={() => void downloadSelectedQuestions()} className="ml-auto h-9">
-                <FileCode2 className="mr-1.5 size-4" /> নির্বাচিত প্রশ্ন ({qSelected.size})
+              <Button size="sm" variant="outline" disabled={!qSelected.size || busy} onClick={() => void downloadSelectedQuestions()} className="h-9">
+                <FileCode2 className="mr-1.5 size-4" /> সিড ({qSelected.size})
+              </Button>
+              <Button size="sm" disabled={!qSelected.size || busy} onClick={() => void downloadSelectedDocx()} className="h-9">
+                <FileText className="mr-1.5 size-4" /> ওয়ার্ড (.docx) ({qSelected.size})
               </Button>
             </div>
             <p className="text-xs text-muted-foreground">

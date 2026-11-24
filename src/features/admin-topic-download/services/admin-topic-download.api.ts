@@ -76,6 +76,20 @@ export async function createSeedJobByQuestions(
   return { jobId: body.data.jobId, questionCount: body.data.questionCount };
 }
 
+export async function createDocxJobByQuestions(
+  questionIds: string[],
+  styleConfig?: Record<string, unknown>,
+): Promise<{ jobId: string; questionCount: number }> {
+  const res = await fetch(`/api${API}/jobs/docx-by-questions`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...authHeaders() },
+    body: JSON.stringify({ questionIds, styleConfig }),
+  });
+  if (!res.ok) throw new Error(`Word job start failed (${res.status})`);
+  const body = await res.json();
+  return { jobId: body.data.jobId, questionCount: body.data.questionCount };
+}
+
 export interface ScopeJobParams {
   scope: 'all' | 'category' | 'subcategory';
   categoryId?: string;
