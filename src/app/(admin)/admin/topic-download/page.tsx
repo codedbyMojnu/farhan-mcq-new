@@ -7,6 +7,7 @@ import { Card, CardContent } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useAuth } from "@/features/auth";
+import { questionSetService } from "@/features/question-sets";
 import {
   searchQuestions,
   type QuestionSearchHit,
@@ -35,6 +36,7 @@ import {
   FileCode2,
   FileText,
   FolderTree,
+  Heart,
   Layers3,
   Search,
   X,
@@ -83,6 +85,7 @@ export default function AdminTopicDownloadPage() {
   const [qScope, setQScope] = useState<QuestionSearchScope>("all");
   const [qItems, setQItems] = useState<QuestionSearchHit[]>([]);
   const [qSelected, setQSelected] = useState<Set<string>>(new Set());
+  const [qFavorites, setQFavorites] = useState<Set<string>>(new Set());
   const [qLoading, setQLoading] = useState(false);
   const [categories, setCategories] = useState<ExamCategory[]>([]);
   const [subCategories, setSubCategories] = useState<SubExamCategory[]>([]);
@@ -93,6 +96,28 @@ export default function AdminTopicDownloadPage() {
   useEffect(() => {
     if (!authLoading && user && !isAdmin) router.replace("/dashboard");
   }, [authLoading, user, isAdmin, router]);
+
+  useEffect(() => {
+    if (!user) return;
+    questionSetService
+      .getFavoriteQuestions()
+      .then((list) => setQFavorites(new Set(list.map((q) => q.id))))
+      .catch(() => setQFavorites(new Set()));
+  }, [user]);
+
+  const toggleQFavorite = useCallback(async (questionId: string) => {
+    try {
+      const isFav = await questionSetService.toggleFavorite(questionId);
+      setQFavorites((prev) => {
+        const next = new Set(prev);
+        if (isFav) next.add(questionId);
+        else next.delete(questionId);
+        return next;
+      });
+    } catch {
+      // keep the previous state on failure
+    }
+  }, []);
 
   useEffect(() => {
     examCategoryService
@@ -541,22 +566,33 @@ export default function AdminTopicDownloadPage() {
       {mode === "questions" && qItems.length > 0 && (
         <div className="mt-4 max-h-[540px] space-y-2 overflow-y-auto rounded-lg border p-3">
           {qItems.map((hit) => (
-            <label key={hit.id} className={`flex cursor-pointer items-start gap-3 rounded-md border p-2.5 ${qSelected.has(hit.id) ? "border-primary/40 bg-primary/5" : "border-transparent"}`}>
-              <input type="checkbox" checked={qSelected.has(hit.id)} onChange={() => toggleQSelected(hit.id)} className="mt-1 size-4 accent-primary" aria-label="প্রশ্ন নির্বাচন" />
-              <div className="min-w-0 flex-1 space-y-1">
-                <p className="text-xs text-muted-foreground">
-                  {hit.questionSet.subExamCategory.examCategory.name} › {hit.questionSet.subExamCategory.name} › {hit.questionSet.title}
-                </p>
-                <p className="text-sm font-medium">{hit.questionText}</p>
-                <div className="flex flex-wrap gap-1">
-                  {[hit.optionA, hit.optionB, hit.optionC, hit.optionD].map((op, i) => (
-                    <Badge key={i} variant={["A","B","C","D"][i] === hit.correctAnswer ? "default" : "outline"} className="font-normal">
-                      {["ক","খ","গ","ঘ"][i]}) {op.slice(0, 40)}
-                    </Badge>
-                  ))}
+            <div key={hit.id} className={`flex items-start gap-2 rounded-md border p-2.5 ${qSelected.has(hit.id) ? "border-primary/40 bg-primary/5" : "border-transparent"}`}>
+              <label className="flex min-w-0 flex-1 cursor-pointer items-start gap-3">
+                <input type="checkbox" checked={qSelected.has(hit.id)} onChange={() => toggleQSelected(hit.id)} className="mt-1 size-4 accent-primary" aria-label="প্রশ্ন নির্বাচন" />
+                <div className="min-w-0 flex-1 space-y-1">
+                  <p className="text-xs text-muted-foreground">
+                    {hit.questionSet.subExamCategory.examCategory.name} › {hit.questionSet.subExamCategory.name} › {hit.questionSet.title}
+                  </p>
+                  <p className="text-sm font-medium">{hit.questionText}</p>
+                  <div className="flex flex-wrap gap-1">
+                    {[hit.optionA, hit.optionB, hit.optionC, hit.optionD].map((op, i) => (
+                      <Badge key={i} variant={["A","B","C","D"][i] === hit.correctAnswer ? "default" : "outline"} className="font-normal">
+                        {["ক","খ","গ","ঘ"][i]}) {op.slice(0, 40)}
+                      </Badge>
+                    ))}
+                  </div>
                 </div>
-              </div>
-            </label>
+              </label>
+              <button
+                type="button"
+                onClick={() => void toggleQFavorite(hit.id)}
+                aria-label={qFavorites.has(hit.id) ? "ফেভারিট থেকে সরান" : "ফেভারিটে যোগ করুন"}
+                aria-pressed={qFavorites.has(hit.id)}
+                className={`shrink-0 rounded-md p-1.5 hover:bg-muted ${qFavorites.has(hit.id) ? "text-rose-500" : "text-muted-foreground"}`}
+              >
+                <Heart className={`size-4 ${qFavorites.has(hit.id) ? "fill-rose-500" : ""}`} />
+              </button>
+            </div>
           ))}
         </div>
       )}

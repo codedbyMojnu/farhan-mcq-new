@@ -20,6 +20,7 @@ import {
   getSeedJob,
   type SeedJobStatus,
 } from "@/features/admin-topic-download";
+import { questionSetService } from "@/features/question-sets";
 import { examCategoryService } from "@/features/exam-categories";
 import type { ExamCategory } from "@/features/exam-categories";
 import { subExamCategoryService } from "@/features/sub-exam-categories";
@@ -34,6 +35,7 @@ import {
   FileQuestion,
   FileText,
   Filter,
+  Heart,
   Search,
   X,
 } from "lucide-react";
@@ -84,6 +86,8 @@ function ResultCard({
   showAnswer,
   selected,
   onSelect,
+  isFavorite,
+  onToggleFavorite,
 }: {
   hit: QuestionSearchHit;
   terms: string[];
@@ -92,6 +96,8 @@ function ResultCard({
   showAnswer: boolean;
   selected: boolean;
   onSelect: () => void;
+  isFavorite: boolean;
+  onToggleFavorite: () => void;
 }) {
   const set = hit.questionSet;
   const sub = set.subExamCategory;
@@ -200,6 +206,20 @@ function ResultCard({
             type="button"
             variant="ghost"
             size="sm"
+            onClick={onToggleFavorite}
+            aria-label={isFavorite ? "ফেভারিট থেকে সরান" : "ফেভারিটে যোগ করুন"}
+            aria-pressed={isFavorite}
+            className={`mr-2 h-8 gap-1.5 px-2 text-xs ${
+              isFavorite ? "text-rose-500 hover:text-rose-600" : ""
+            }`}
+          >
+            <Heart className={`size-3.5 ${isFavorite ? "fill-rose-500" : ""}`} />
+            {isFavorite ? "ফেভারিটে আছে" : "ফেভারিট"}
+          </Button>
+          <Button
+            type="button"
+            variant="ghost"
+            size="sm"
             onClick={onToggle}
             aria-expanded={expanded}
             className="h-8 gap-1.5 px-2 text-xs"
@@ -242,6 +262,7 @@ export default function AdminSearchPage() {
   const [anyWord, setAnyWord] = useState(false);
   const [showAnswers, setShowAnswers] = useState(false);
   const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());
+  const [favorites, setFavorites] = useState<Set<string>>(new Set());
   const [seedJob, setSeedJob] = useState<SeedJobStatus | null>(null);
   const [seedBusy, setSeedBusy] = useState(false);
   const [docxBusy, setDocxBusy] = useState(false);
@@ -268,6 +289,29 @@ export default function AdminSearchPage() {
       .getAll()
       .then(setCategories)
       .catch(() => setCategories([]));
+  }, []);
+
+  // Load the current admin's existing favourites so result cards show state.
+  useEffect(() => {
+    if (!user) return;
+    questionSetService
+      .getFavoriteQuestions()
+      .then((list) => setFavorites(new Set(list.map((q) => q.id))))
+      .catch(() => setFavorites(new Set()));
+  }, [user]);
+
+  const toggleFavorite = useCallback(async (questionId: string) => {
+    try {
+      const isFav = await questionSetService.toggleFavorite(questionId);
+      setFavorites((prev) => {
+        const next = new Set(prev);
+        if (isFav) next.add(questionId);
+        else next.delete(questionId);
+        return next;
+      });
+    } catch {
+      // keep the previous state on failure
+    }
   }, []);
 
   const selectedCategory = categories.find((c) => c.id === categoryId);
@@ -642,6 +686,8 @@ export default function AdminSearchPage() {
                 showAnswer={showAnswers}
                 selected={selectedIds.has(hit.id)}
                 onSelect={() => toggleSelected(hit.id)}
+                isFavorite={favorites.has(hit.id)}
+                onToggleFavorite={() => void toggleFavorite(hit.id)}
               />
             ))}
           </div>
