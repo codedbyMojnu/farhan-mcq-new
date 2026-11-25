@@ -16,6 +16,8 @@ import {
 import {
   createDocxJobByQuestions,
   createSeedJobByQuestions,
+  DEFAULT_SEARCH_DOCX_STYLE,
+  type SearchDocxStyleInput,
   downloadSeedJob,
   getSeedJob,
   type SeedJobStatus,
@@ -266,6 +268,7 @@ export default function AdminSearchPage() {
   const [seedJob, setSeedJob] = useState<SeedJobStatus | null>(null);
   const [seedBusy, setSeedBusy] = useState(false);
   const [docxBusy, setDocxBusy] = useState(false);
+  const [docxStyle, setDocxStyle] = useState<SearchDocxStyleInput>(DEFAULT_SEARCH_DOCX_STYLE);
   const [items, setItems] = useState<QuestionSearchHit[]>([]);
   const [total, setTotal] = useState(0);
   const [totalCapped, setTotalCapped] = useState(false);
@@ -418,10 +421,7 @@ export default function AdminSearchPage() {
     if (!selectedIds.size) return;
     setDocxBusy(true);
     try {
-      const r = await createDocxJobByQuestions([...selectedIds], {
-        showAnswer: showAnswers,
-        showExplanation: false,
-      });
+      const r = await createDocxJobByQuestions([...selectedIds], docxStyle);
       setSeedJob({ id: r.jobId, status: 'PENDING', total: r.questionCount, processed: 0, fileName: null, error: null, createdAt: new Date().toISOString() });
     } catch (e) {
       setError(e instanceof Error ? e.message : 'ওয়ার্ড জব শুরু ব্যর্থ');
@@ -641,6 +641,51 @@ export default function AdminSearchPage() {
                   ? "খোঁজা হচ্ছে..."
                   : `${totalCapped ? `${total}+` : total}টি মিল পাওয়া গেছে`}
             </span>
+          </div>
+
+          {/* Word export options */}
+          <div className="flex flex-wrap items-center gap-2 rounded-md border bg-muted/20 p-2 text-xs">
+            <span className="font-medium">ওয়ার্ড অপশন:</span>
+            <select
+              value={docxStyle.columnCount}
+              onChange={(e) =>
+                setDocxStyle((s) => ({ ...s, columnCount: Number(e.target.value) as 1 | 2 }))
+              }
+              className="h-8 rounded-md border border-input bg-background px-2"
+              aria-label="ওয়ার্ড কলাম সংখ্যা"
+            >
+              <option value={1}>১ কলাম</option>
+              <option value={2}>২ কলাম</option>
+            </select>
+            <select
+              value={docxStyle.templateStyle}
+              onChange={(e) =>
+                setDocxStyle((s) => ({
+                  ...s,
+                  templateStyle: e.target.value as "COLORFUL" | "PLAIN",
+                }))
+              }
+              className="h-8 rounded-md border border-input bg-background px-2"
+              aria-label="ওয়ার্ড স্টাইল"
+            >
+              <option value="COLORFUL">রঙিন</option>
+              <option value="PLAIN">সাদা-কালো</option>
+            </select>
+            {([
+              ["showAnswer", "উত্তর"],
+              ["showExplanation", "ব্যাখ্যা"],
+              ["showAnalysis", "পুনরাবৃত্তি বিশ্লেষণ"],
+            ] as const).map(([key, label]) => (
+              <label key={key} className="flex cursor-pointer items-center gap-1">
+                <input
+                  type="checkbox"
+                  checked={docxStyle[key]}
+                  onChange={(e) => setDocxStyle((s) => ({ ...s, [key]: e.target.checked }))}
+                  className="size-3.5 accent-primary"
+                />
+                {label}
+              </label>
+            ))}
           </div>
         </CardContent>
       </Card>

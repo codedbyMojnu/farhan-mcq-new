@@ -17,6 +17,8 @@ import {
 import {
   createDocxJobByQuestions,
   createSeedJob,
+  DEFAULT_SEARCH_DOCX_STYLE,
+  type SearchDocxStyleInput,
   createSeedJobByQuestions,
   createSeedJobByQuery,
   createSeedJobByScope,
@@ -87,6 +89,7 @@ export default function AdminTopicDownloadPage() {
   const [qSelected, setQSelected] = useState<Set<string>>(new Set());
   const [qFavorites, setQFavorites] = useState<Set<string>>(new Set());
   const [qLoading, setQLoading] = useState(false);
+  const [docxStyle, setDocxStyle] = useState<SearchDocxStyleInput>(DEFAULT_SEARCH_DOCX_STYLE);
   const [categories, setCategories] = useState<ExamCategory[]>([]);
   const [subCategories, setSubCategories] = useState<SubExamCategory[]>([]);
   const [categoryId, setCategoryId] = useState("");
@@ -219,7 +222,7 @@ export default function AdminTopicDownloadPage() {
     if (!qSelected.size) return;
     setBusy(true); setError(null);
     try {
-      const r = await createDocxJobByQuestions([...qSelected]);
+      const r = await createDocxJobByQuestions([...qSelected], docxStyle);
       setJob({ id: r.jobId, status: "PENDING", total: r.questionCount, processed: 0, fileName: null, error: null, createdAt: new Date().toISOString() });
     } catch (e) {
       setError(e instanceof Error ? e.message : "ওয়ার্ড জব শুরু ব্যর্থ");
@@ -555,6 +558,27 @@ export default function AdminTopicDownloadPage() {
               <Button size="sm" disabled={!qSelected.size || busy} onClick={() => void downloadSelectedDocx()} className="h-9">
                 <FileText className="mr-1.5 size-4" /> ওয়ার্ড (.docx) ({qSelected.size})
               </Button>
+            </div>
+            <div className="flex flex-wrap items-center gap-2 rounded-md border bg-muted/20 p-2 text-xs">
+              <span className="font-medium">ওয়ার্ড অপশন:</span>
+              <select value={docxStyle.columnCount} onChange={(e) => setDocxStyle((s) => ({ ...s, columnCount: Number(e.target.value) as 1 | 2 }))} className="h-8 rounded-md border border-input bg-background px-2 text-xs" aria-label="ওয়ার্ড কলাম সংখ্যা">
+                <option value={1}>১ কলাম</option>
+                <option value={2}>২ কলাম</option>
+              </select>
+              <select value={docxStyle.templateStyle} onChange={(e) => setDocxStyle((s) => ({ ...s, templateStyle: e.target.value as "COLORFUL" | "PLAIN" }))} className="h-8 rounded-md border border-input bg-background px-2 text-xs" aria-label="ওয়ার্ড স্টাইল">
+                <option value="COLORFUL">রঙিন</option>
+                <option value="PLAIN">সাদা-কালো</option>
+              </select>
+              {([
+                ["showAnswer", "উত্তর"],
+                ["showExplanation", "ব্যাখ্যা"],
+                ["showAnalysis", "পুনরাবৃত্তি বিশ্লেষণ"],
+              ] as const).map(([key, label]) => (
+                <label key={key} className="flex cursor-pointer items-center gap-1">
+                  <input type="checkbox" checked={docxStyle[key]} onChange={(e) => setDocxStyle((s) => ({ ...s, [key]: e.target.checked }))} className="size-3.5 accent-primary" />
+                  {label}
+                </label>
+              ))}
             </div>
             <p className="text-xs text-muted-foreground">
               {qQuery.length < 2 ? "কমপক্ষে ২টি অক্ষর লিখুন" : qLoading ? "খোঁজা হচ্ছে..." : `${qItems.length}টি প্রশ্ন দেখাচ্ছে (সর্বোচ্চ ২০)`}

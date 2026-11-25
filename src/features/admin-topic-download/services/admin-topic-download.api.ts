@@ -76,9 +76,29 @@ export async function createSeedJobByQuestions(
   return { jobId: body.data.jobId, questionCount: body.data.questionCount };
 }
 
+export interface SearchDocxStyleInput {
+  columnCount: 1 | 2;
+  templateStyle: "COLORFUL" | "PLAIN";
+  showAnswer: boolean;
+  showExplanation: boolean;
+  showAnalysis: boolean;
+  fontSizePt: number | null;
+  brandName: string;
+}
+
+export const DEFAULT_SEARCH_DOCX_STYLE: SearchDocxStyleInput = {
+  columnCount: 1,
+  templateStyle: "COLORFUL",
+  showAnswer: true,
+  showExplanation: false,
+  showAnalysis: true,
+  fontSizePt: null,
+  brandName: "Farhan MCQ",
+};
+
 export async function createDocxJobByQuestions(
   questionIds: string[],
-  styleConfig?: Record<string, unknown>,
+  styleConfig?: Partial<SearchDocxStyleInput>,
 ): Promise<{ jobId: string; questionCount: number }> {
   const res = await fetch(`/api${API}/jobs/docx-by-questions`, {
     method: 'POST',
