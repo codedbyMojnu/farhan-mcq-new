@@ -1,5 +1,6 @@
 "use client";
 
+import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
@@ -30,11 +31,13 @@ export default function ArchivePage({
   const [total, setTotal] = useState(0);
   const [totalPages, setTotalPages] = useState(1);
   const [loading, setLoading] = useState(true);
+  const [error, setError] = useState(false);
 
   useEffect(() => {
     let alive = true;
     (async () => {
       setLoading(true);
+      setError(false);
       try {
         const res = await questionSetService.getArchiveBySubCategorySlugPaged(
           subSlug,
@@ -46,7 +49,19 @@ export default function ArchivePage({
         setTotal(res.total);
         setTotalPages(res.totalPages);
       } catch (err) {
-        console.error(err);
+        // Older cached clients / API hiccup: fall back to the plain list so
+        // the archive never looks empty just because paging failed.
+        try {
+          const all = await questionSetService.getArchiveBySubCategorySlug(subSlug);
+          if (!alive) return;
+          const start = (page - 1) * PAGE_SIZE;
+          setSets(all.slice(start, start + PAGE_SIZE));
+          setTotal(all.length);
+          setTotalPages(Math.max(1, Math.ceil(all.length / PAGE_SIZE)));
+        } catch (fallbackErr) {
+          console.error(err, fallbackErr);
+          if (alive) setError(true);
+        }
       } finally {
         if (alive) setLoading(false);
       }
@@ -77,11 +92,19 @@ export default function ArchivePage({
         </div>
       </div>
 
+      {error && (
+        <Alert variant="destructive" className="mt-6">
+          <AlertDescription>
+            আর্কাইভ লোড করা যায়নি। রিফ্রেশ করে আবার চেষ্টা করুন।
+          </AlertDescription>
+        </Alert>
+      )}
+
       {loading ? (
         <div className="mt-6">
           <ListSkeleton count={4} />
         </div>
-      ) : sets.length === 0 ? (
+      ) : sets.length === 0 && !error ? (
         <Card className="mt-6">
           <CardContent className="py-12 text-center">
             <FileText className="mx-auto mb-3 size-12 text-muted-foreground/50" />
