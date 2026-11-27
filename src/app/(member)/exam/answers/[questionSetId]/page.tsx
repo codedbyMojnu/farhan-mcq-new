@@ -60,6 +60,7 @@ export default function AnswersPage({
   const PAGE_SIZE = 20;
   const [questionSet, setQuestionSet] = useState<QuestionSet | null>(null);
   const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState(false);
   const [showStats, setShowStats] = useState(false);
   const [stats, setStats] = useState<QuestionStats | null>(null);
   const [statsLoading, setStatsLoading] = useState(false);
@@ -83,6 +84,7 @@ export default function AnswersPage({
     let alive = true;
     (async () => {
       setLoading(true);
+      setLoadError(false);
       try {
         const res = await questionSetService.getQuestionsForReviewPaged(
           questionSetId,
@@ -96,7 +98,21 @@ export default function AnswersPage({
         setFavorites(new Set(res.data.filter((q) => q.isFavorite).map((q) => q.id)));
         setSubjectFilter(null);
       } catch (err) {
-        console.error(err);
+        // Paging/API hiccup must not leave the answers page empty — fall back
+        // to the unpaged review endpoint and slice locally.
+        try {
+          const all = await questionSetService.getQuestionsForReview(questionSetId);
+          if (!alive) return;
+          const start = (page - 1) * PAGE_SIZE;
+          setQuestions(all.slice(start, start + PAGE_SIZE));
+          setTotal(all.length);
+          setTotalPages(Math.max(1, Math.ceil(all.length / PAGE_SIZE)));
+          setFavorites(new Set(all.filter((q) => q.isFavorite).map((q) => q.id)));
+          setSubjectFilter(null);
+        } catch (fallbackErr) {
+          console.error(err, fallbackErr);
+          if (alive) setLoadError(true);
+        }
       } finally {
         if (alive) setLoading(false);
       }
@@ -272,6 +288,13 @@ export default function AnswersPage({
 
   return (
     <>
+      {loadError && (
+        <div className="px-4 pt-4 sm:px-6 lg:px-8">
+          <div className="rounded-lg border border-destructive/30 bg-destructive/5 p-3 text-sm text-destructive">
+            প্রশ্ন লোড করা যায়নি। রিফ্রেশ করে আবার চেষ্টা করুন।
+          </div>
+        </div>
+      )}
       <div className="page-enter">
         {/* Header */}
         <div className="sticky top-14 z-50 border-b bg-white/80 backdrop-blur-md shadow-sm lg:top-0">
