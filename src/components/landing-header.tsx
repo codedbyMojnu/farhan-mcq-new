@@ -37,6 +37,9 @@ export function LandingHeader() {
   const { user, logout } = useAuth();
   const pathname = usePathname();
 
+  // The home page has its own cinematic header and mobile CTA.
+  if (pathname === "/") return null;
+
   return (
     <>
       <header className="sticky top-0 z-50 border-b bg-background/95 backdrop-blur-sm">

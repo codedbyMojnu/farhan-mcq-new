@@ -1,14 +1,11 @@
 "use client";
 
-import { AnimateIn } from "@/components/ui/animate-in";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
-import { Skeleton } from "@/components/ui/skeleton";
 import { ROUTES } from "@/config/routes";
 import { useAuth } from "@/features/auth";
 import type { ExamCategory } from "@/features/exam-categories";
 import { examCategoryService } from "@/features/exam-categories";
-import { CategoryGrid } from "@/features/exam-categories/components/category-grid";
 import {
   questionSetService,
   type FreeTierStatus,
@@ -22,7 +19,6 @@ import {
   Flame,
   Gift,
   LayoutGrid,
-  Send,
   Sparkles,
   Video,
 } from "lucide-react";
@@ -30,78 +26,32 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 
-const motivationalQuotes = [
+const quotes = [
   "প্রতিদিন একটু একটু করে এগিয়ে যান — সফলতা আসবেই! 🚀",
   "আজকের প্রস্তুতি আগামীর সাফল্যের চাবিকাঠি! ✨",
   "ধারাবাহিক চর্চাই সফলতার সিঁড়ি! 📈",
   "আপনি পারবেন — শুধু চেষ্টা চালিয়ে যান! 💪",
 ];
 
-const studyLinks = [
-  { label: "পিডিএফ লাইব্রেরি", href: ROUTES.pdf, icon: FileText },
+const shortcuts = [
+  { label: "পিডিএফ", href: ROUTES.pdf, icon: FileText },
   { label: "রুটিন", href: ROUTES.routine, icon: CalendarDays },
-  { label: "ডক্স জেনারেটর", href: ROUTES.docs, icon: BookOpen },
+  { label: "ডক্স", href: ROUTES.docs, icon: BookOpen },
   { label: "ভিডিও", href: ROUTES.videos, icon: Video },
-  { label: "জব সার্কুলার", href: ROUTES.jobCircular, icon: BriefcaseBusiness },
+  { label: "জব", href: ROUTES.jobCircular, icon: BriefcaseBusiness },
   { label: "আমার সেকশন", href: ROUTES.exams, icon: LayoutGrid },
 ];
-
-// Skeleton for active package card
-function ActivePackageSkeleton() {
-  return (
-    <Card className="mt-4">
-      <CardContent className="py-3">
-        <div className="flex items-center justify-between gap-3">
-          <div className="flex items-center gap-2.5">
-            <Skeleton className="size-7 rounded-full" />
-            <div className="space-y-1.5">
-              <Skeleton className="h-3.5 w-36" />
-              <Skeleton className="h-3 w-24" />
-            </div>
-          </div>
-          <Skeleton className="h-8 w-24 rounded-md" />
-        </div>
-      </CardContent>
-    </Card>
-  );
-}
-
-// Skeleton for category grid
-function CategoryGridSkeleton() {
-  return (
-    <div className="grid grid-cols-2 sm:grid-cols-3 xl:grid-cols-3 2xl:grid-cols-4 gap-3">
-      {Array.from({ length: 6 }).map((_, i) => (
-        <div key={i} className="rounded-xl border bg-card p-4 space-y-3">
-          <Skeleton className="size-10 rounded-lg" />
-          <div className="space-y-1.5">
-            <Skeleton className="h-3.5 w-3/4" />
-            <Skeleton className="h-3 w-1/2" />
-          </div>
-        </div>
-      ))}
-    </div>
-  );
-}
 
 export default function DashboardPage() {
   const { user, isLoading, isAdmin } = useAuth();
   const { activePackage, isLoading: subLoading } = useSubscription();
   const [categories, setCategories] = useState<ExamCategory[]>([]);
-  const [categoriesLoading, setCategoriesLoading] = useState(true);
   const [freeTier, setFreeTier] = useState<FreeTierStatus | null>(null);
   const router = useRouter();
 
   useEffect(() => {
-    examCategoryService
-      .getAll()
-      .then(setCategories)
-      .catch(console.error)
-      .finally(() => setCategoriesLoading(false));
-
-    questionSetService
-      .getFreeTierStatus()
-      .then(setFreeTier)
-      .catch(() => setFreeTier(null));
+    examCategoryService.getAll().then(setCategories).catch(console.error);
+    questionSetService.getFreeTierStatus().then(setFreeTier).catch(() => setFreeTier(null));
   }, []);
 
   if (!isLoading && !user) {
@@ -109,145 +59,112 @@ export default function DashboardPage() {
     return null;
   }
 
-  const dailyQuote =
-    motivationalQuotes[new Date().getDate() % motivationalQuotes.length];
+  const quote = quotes[new Date().getDate() % quotes.length];
 
   return (
-    <div className="px-4 py-6 sm:px-6 lg:px-8 page-enter">
-      {/* Welcome Header */}
-      <AnimateIn variant="fade-up" duration={400}>
-        <div className="flex items-center justify-between">
+    <div className="space-y-6 px-4 py-6 sm:px-6 lg:px-8">
+      {/* Welcome — the first thing a user sees */}
+      <section className="flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-primary/15 bg-gradient-to-br from-primary/10 via-primary/5 to-transparent p-5 sm:p-6">
+        <div className="min-w-0">
+          <p className="text-xs font-medium text-muted-foreground">আসসালামু আলাইকুম,</p>
+          <h1 className="mt-0.5 text-2xl font-bold tracking-tight sm:text-3xl">
+            {user?.name || "ব্যবহারকারী"}
+          </h1>
+          <p className="mt-2 flex items-center gap-1.5 text-sm text-muted-foreground">
+            <Sparkles className="size-4 shrink-0 text-primary" />
+            {quote}
+          </p>
+        </div>
+        <div className="flex flex-wrap items-center gap-2">
           {isAdmin && (
             <Button variant="outline" size="sm" asChild>
               <Link href="/admin">অ্যাডমিন প্যানেল</Link>
             </Button>
           )}
+          <Button asChild>
+            <Link href={ROUTES.exams}>পরীক্ষা দিন</Link>
+          </Button>
         </div>
-      </AnimateIn>
+      </section>
 
-      {/* Active Package — skeleton while loading */}
-      {isLoading || subLoading ? (
-        <ActivePackageSkeleton />
-      ) : !activePackage ? (
-        <Card className="mt-4">
-          <CardContent className="py-3">
-            <div className="flex items-center justify-between gap-3">
-              <div className="flex items-center gap-2.5">
-                <span className="text-lg">⚡</span>
-                <div>
-                  <p className="text-sm font-medium">
-                    কোনো সক্রিয় প্যাকেজ নেই
-                  </p>
-                </div>
-              </div>
-              <Button size="sm" asChild>
-                <Link href="/subscriptions">
-                  <Send className="size-3.5 mr-1.5" />
-                  প্যাকেজ কিনুন
-                </Link>
-              </Button>
-            </div>
-          </CardContent>
-        </Card>
-      ) : null}
-
-      {/* New-user trial: 5 paid question sets are free */}
-      {freeTier && !activePackage ? (
-        <Card className="mt-4 border-primary/20 bg-primary/5">
-          <CardContent className="flex flex-wrap items-center justify-between gap-3 py-3">
-            <div className="flex items-center gap-2.5">
-              <Gift className="size-5 text-primary" />
-              <div>
-                <p className="text-sm font-medium">
-                  নতুন ব্যবহারকারী হিসেবে {freeTier.limit}টি পেইড প্রশ্নসেট ফ্রি
-                </p>
-                <p className="text-xs text-muted-foreground">
-                  {freeTier.remaining > 0
-                    ? `এখনো ${freeTier.remaining}টি ব্যবহার করা যাবে`
-                    : "আপনার ফ্রি সেট শেষ হয়ে গেছে — প্যাকেজ কিনুন"}
-                </p>
-              </div>
-            </div>
-            <Button size="sm" variant="outline" asChild>
-              <Link href="/subscriptions">প্যাকেজ দেখুন</Link>
-            </Button>
-          </CardContent>
-        </Card>
-      ) : null}
-
-      <Card className="mt-4 border-orange-200 bg-orange-50/50 dark:border-orange-900 dark:bg-orange-950/20">
-        <CardContent className="flex items-center justify-between gap-3 py-3">
-          <div className="flex items-center gap-2.5">
-            <Flame className="size-5 text-orange-500" />
+      {/* Featured book — compact, one banner instead of a long list */}
+      <Link href="/exams/farhan-mcq-book">
+        <section className="flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-amber-300/50 bg-gradient-to-r from-amber-50 via-orange-50/50 to-teal-50 p-5 dark:border-amber-900/40 dark:from-amber-950/20 dark:via-orange-950/10 dark:to-teal-950/20">
+          <div className="flex items-center gap-4">
+            <span className="flex size-12 shrink-0 items-center justify-center rounded-xl bg-white/70 text-2xl dark:bg-white/10">📘</span>
             <div>
-              <p className="text-sm font-medium">দৈনিক স্ট্রিক</p>
+              <h2 className="text-base font-semibold">Farhan MCQ book — অনলাইন প্রশ্নব্যাংক</h2>
               <p className="text-xs text-muted-foreground">
-                চেক-ইন করে পয়সা জমান
+                ৪২ টপিক · ১,৪২৭টি বাছাই করা প্রশ্ন · টপিক অনুযায়ী পরীক্ষা ও উত্তর
               </p>
             </div>
           </div>
-          <Button size="sm" asChild>
-            <Link href={ROUTES.earn}>আয় করুন</Link>
-          </Button>
-        </CardContent>
-      </Card>
-
-      {/* Daily Motivation */}
-      <AnimateIn variant="fade-up" delay={100} duration={500}>
-        <div className="mt-5 flex items-center gap-3 rounded-xl border border-primary/10 bg-gradient-to-r from-primary/5 via-primary/10 to-primary/5 p-4">
-          <div className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-primary/10">
-            <Sparkles className="size-4 text-primary" />
-          </div>
-          <p className="text-sm leading-normal text-muted-foreground">
-            {dailyQuote}
-          </p>
-        </div>
-      </AnimateIn>
-
-      {/* Exam Section — mirrors the member home of Web Live MCQ */}
-      <AnimateIn variant="fade-up" delay={200} duration={500}>
-        <section className="mt-8" aria-labelledby="exam-section-title">
-          <h2
-            id="exam-section-title"
-            className="rounded-t-lg bg-primary px-4 py-2 text-center text-sm font-semibold tracking-wide text-primary-foreground"
-          >
-            Exam Section <span className="opacity-80">· পরীক্ষা সেকশন</span>
-          </h2>
-          <div className="rounded-b-lg border border-t-0 bg-card p-3 sm:p-4">
-            {categoriesLoading ? (
-              <CategoryGridSkeleton />
-            ) : (
-              <CategoryGrid categories={categories} />
-            )}
-          </div>
+          <Button variant="outline" size="sm" className="shrink-0">বইয়ের প্রশ্ন দেখুন</Button>
         </section>
-      </AnimateIn>
+      </Link>
 
-      {/* Study Section */}
-      <AnimateIn variant="fade-up" delay={250} duration={500}>
-        <section className="mt-6" aria-labelledby="study-section-title">
-          <h2
-            id="study-section-title"
-            className="rounded-t-lg bg-primary px-4 py-2 text-center text-sm font-semibold tracking-wide text-primary-foreground"
-          >
-            Study Section <span className="opacity-80">· স্টাডি সেকশন</span>
-          </h2>
-          <div className="rounded-b-lg border border-t-0 bg-card p-3">
-            <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
-              {studyLinks.map(({ label, href, icon: Icon }) => (
-                <Link
-                  key={label}
-                  href={href}
-                  className="card-hover-lift flex items-center gap-2 rounded-lg border bg-background px-3 py-2.5 text-sm font-medium hover:border-primary/40 hover:text-primary"
-                >
-                  <Icon className="size-4 text-primary/80" aria-hidden="true" />
-                  {label}
-                </Link>
-              ))}
+      {/* Compact status cards — one glance, no stacking */}
+      <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+        <Card className="card-hover-lift">
+          <CardContent className="flex items-center gap-3 p-4">
+            <Gift className="size-5 shrink-0 text-primary" />
+            <div className="min-w-0">
+              <p className="text-xs text-muted-foreground">ফ্রি সেট</p>
+              <p className="text-sm font-semibold">
+                {freeTier ? `${freeTier.remaining} / ${freeTier.limit} বাকি` : "—"}
+              </p>
             </div>
-          </div>
-        </section>
-      </AnimateIn>
+          </CardContent>
+        </Card>
+        <Card className="card-hover-lift">
+          <CardContent className="flex items-center gap-3 p-4">
+            <LayoutGrid className="size-5 shrink-0 text-primary" />
+            <div className="min-w-0">
+              <p className="text-xs text-muted-foreground">ক্যাটাগরি</p>
+              <p className="text-sm font-semibold">{categories.length}টি</p>
+            </div>
+          </CardContent>
+        </Card>
+        <Card className="card-hover-lift">
+          <CardContent className="flex items-center gap-3 p-4">
+            <Sparkles className="size-5 shrink-0 text-primary" />
+            <div className="min-w-0">
+              <p className="text-xs text-muted-foreground">প্যাকেজ</p>
+              <p className="truncate text-sm font-semibold">
+                {subLoading ? "লোড হচ্ছে…" : activePackage ? "সক্রিয়" : "নেই"}
+              </p>
+            </div>
+          </CardContent>
+        </Card>
+        <Link href={ROUTES.earn}>
+          <Card className="card-hover-lift h-full">
+            <CardContent className="flex items-center gap-3 p-4">
+              <Flame className="size-5 shrink-0 text-orange-500" />
+              <div className="min-w-0">
+                <p className="text-xs text-muted-foreground">দৈনিক স্ট্রিক</p>
+                <p className="text-sm font-semibold">চেক-ইন করুন</p>
+              </div>
+            </CardContent>
+          </Card>
+        </Link>
+      </div>
+
+      {/* Quick shortcuts — one tidy row, no long sections */}
+      <section>
+        <h2 className="mb-3 text-sm font-semibold text-muted-foreground">শিখুন ও অন্যান্য</h2>
+        <div className="grid grid-cols-3 gap-2 sm:grid-cols-6">
+          {shortcuts.map(({ label, href, icon: Icon }) => (
+            <Link
+              key={label}
+              href={href}
+              className="card-hover-lift flex flex-col items-center gap-2 rounded-xl border bg-card px-2 py-3 text-center text-xs font-medium hover:text-primary"
+            >
+              <Icon className="size-5 text-primary/80" />
+              {label}
+            </Link>
+          ))}
+        </div>
+      </section>
     </div>
   );
 }
