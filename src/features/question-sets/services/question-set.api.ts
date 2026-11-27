@@ -10,6 +10,7 @@ import type {
   ExamQuestion,
   FreeTierStatus,
   Marksheet,
+  Paginated,
   Question,
   QuestionSet,
   QuestionStats,
@@ -34,6 +35,12 @@ export const apiQuestionSetService: QuestionSetService = {
       `/v1/question-sets/archive/${subCategorySlug}`,
     );
     return res.data;
+  },
+  async getArchiveBySubCategorySlugPaged(subCategorySlug: string, page: number, pageSize = 12) {
+    const res = await apiClient.get<Paginated<QuestionSet>>(
+      `/v1/question-sets/archive/${subCategorySlug}?page=${page}&pageSize=${pageSize}`,
+    );
+    return res;
   },
   async getAllBySubCategorySlug(subCategorySlug: string, isLive?: boolean) {
     const query = isLive !== undefined ? `?isLive=${isLive}` : "";
@@ -163,6 +170,12 @@ export const apiQuestionSetService: QuestionSetService = {
       `/v1/question-sets/review-questions/${questionSetId}`,
     );
     return res.data;
+  },
+  async getQuestionsForReviewPaged(questionSetId: string, page: number, pageSize = 20) {
+    const res = await apiClient.get<Paginated<ReviewQuestion>>(
+      `/v1/question-sets/review-questions/${questionSetId}?page=${page}&pageSize=${pageSize}`,
+    );
+    return res;
   },
   async getQuestionStats(questionId: string) {
     const res = await apiClient.get<{ data: QuestionStats }>(

@@ -13,6 +13,7 @@ import {
   ContentSkeleton,
   ListSkeleton,
 } from "@/components/ui/loading-skeleton";
+import { Pagination } from "@/components/ui/pagination";
 import { ROUTES } from "@/config/routes";
 import { useAuth } from "@/features/auth";
 import type {
@@ -53,6 +54,10 @@ export default function AnswersPage({
   const { user } = useAuth();
 
   const [questions, setQuestions] = useState<ReviewQuestion[]>([]);
+  const [page, setPage] = useState(1);
+  const [total, setTotal] = useState(0);
+  const [totalPages, setTotalPages] = useState(1);
+  const PAGE_SIZE = 20;
   const [questionSet, setQuestionSet] = useState<QuestionSet | null>(null);
   const [loading, setLoading] = useState(true);
   const [showStats, setShowStats] = useState(false);
@@ -66,26 +71,40 @@ export default function AnswersPage({
   const [globalShowAnswers, setGlobalShowAnswers] = useState(true);
   const [hiddenAnswers, setHiddenAnswers] = useState<Set<string>>(new Set());
 
+  // Question-set details load once; questions load per page (bounded DB reads).
   useEffect(() => {
-    const load = async () => {
+    questionSetService
+      .getById(questionSetId)
+      .then(setQuestionSet)
+      .catch(() => setQuestionSet(null));
+  }, [questionSetId]);
+
+  useEffect(() => {
+    let alive = true;
+    (async () => {
+      setLoading(true);
       try {
-        const [data, setInfo] = await Promise.all([
-          questionSetService.getQuestionsForReview(questionSetId),
-          questionSetService.getById(questionSetId).catch(() => null),
-        ]);
-        setQuestionSet(setInfo);
-        setQuestions(data);
-        setFavorites(
-          new Set(data.filter((q) => q.isFavorite).map((q) => q.id)),
+        const res = await questionSetService.getQuestionsForReviewPaged(
+          questionSetId,
+          page,
+          PAGE_SIZE,
         );
+        if (!alive) return;
+        setQuestions(res.data);
+        setTotal(res.total);
+        setTotalPages(res.totalPages);
+        setFavorites(new Set(res.data.filter((q) => q.isFavorite).map((q) => q.id)));
+        setSubjectFilter(null);
       } catch (err) {
         console.error(err);
       } finally {
-        setLoading(false);
+        if (alive) setLoading(false);
       }
+    })();
+    return () => {
+      alive = false;
     };
-    load();
-  }, [questionSetId]);
+  }, [questionSetId, page]);
 
   const subjects = useMemo(() => {
     const subjectSet = new Set(
@@ -588,6 +607,15 @@ export default function AnswersPage({
           )}
         </DialogContent>
       </Dialog>
+
+      {!loading && totalPages > 1 && (
+        <div className="mt-6 flex flex-col items-center gap-2">
+          <Badge variant="outline" className="border-teal-500/30">
+            মোট {total} প্রশ্ন · পৃষ্ঠা {page} / {totalPages}
+          </Badge>
+          <Pagination page={page} totalPages={totalPages} onPage={setPage} />
+        </div>
+      )}
     </>
   );
 }

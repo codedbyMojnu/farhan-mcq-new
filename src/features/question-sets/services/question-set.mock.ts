@@ -98,6 +98,14 @@ export const mockQuestionSetService: QuestionSetService = {
   async getArchiveBySubCategorySlug() {
     return mockArchiveSets;
   },
+  async getArchiveBySubCategorySlugPaged(_slug, page, pageSize = 12) {
+    const start = (page - 1) * pageSize;
+    return {
+      data: mockArchiveSets.slice(start, start + pageSize),
+      page, pageSize, total: mockArchiveSets.length,
+      totalPages: Math.max(1, Math.ceil(mockArchiveSets.length / pageSize)),
+    };
+  },
   async getAllBySubCategorySlug(_slug, isLive) {
     if (isLive === true) return [mockLiveSet];
     if (isLive === false) return mockArchiveSets;
@@ -203,6 +211,9 @@ export const mockQuestionSetService: QuestionSetService = {
   },
   async getQuestionsForReview(): Promise<ReviewQuestion[]> {
     return [];
+  },
+  async getQuestionsForReviewPaged(_questionSetId, page, pageSize = 20) {
+    return { data: [], page, pageSize, total: 0, totalPages: 1 };
   },
   async getQuestionStats(questionId: string) {
     return {

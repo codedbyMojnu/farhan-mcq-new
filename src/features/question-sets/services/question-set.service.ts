@@ -9,6 +9,7 @@ import type {
   ExamQuestion,
   FreeTierStatus,
   Marksheet,
+  Paginated,
   Question,
   QuestionSet,
   QuestionStats,
@@ -25,6 +26,11 @@ export interface QuestionSetService {
     subCategorySlug: string,
   ): Promise<QuestionSet | null>;
   getArchiveBySubCategorySlug(subCategorySlug: string): Promise<QuestionSet[]>;
+  getArchiveBySubCategorySlugPaged(
+    subCategorySlug: string,
+    page: number,
+    pageSize?: number,
+  ): Promise<Paginated<QuestionSet>>;
   getAllBySubCategorySlug(
     subCategorySlug: string,
     isLive?: boolean,
@@ -55,6 +61,11 @@ export interface QuestionSetService {
   // Review & stats
   getReviewQuestions(attemptId: string): Promise<ReviewQuestion[]>;
   getQuestionsForReview(questionSetId: string): Promise<ReviewQuestion[]>;
+  getQuestionsForReviewPaged(
+    questionSetId: string,
+    page: number,
+    pageSize?: number,
+  ): Promise<Paginated<ReviewQuestion>>;
   getQuestionStats(questionId: string): Promise<QuestionStats>;
 
   // Topic-based practice

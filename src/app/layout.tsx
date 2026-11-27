@@ -4,6 +4,7 @@ import type { Metadata, Viewport } from "next";
 import { Hind_Siliguri } from "next/font/google";
 import { Suspense } from "react";
 import "./globals.css";
+import "./cinematic.css";
 
 const hindSiliguri = Hind_Siliguri({
   variable: "--font-hind-siliguri",

@@ -235,6 +235,14 @@ export interface ReviewQuestion {
   isFavorite: boolean;
 }
 
+export interface Paginated<T> {
+  data: T[];
+  page: number;
+  pageSize: number;
+  total: number;
+  totalPages: number;
+}
+
 export interface TopicQuestionsResult {
   data: ReviewQuestion[];
   nextCursor: string | null;
