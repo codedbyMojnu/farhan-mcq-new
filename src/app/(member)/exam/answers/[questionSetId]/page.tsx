@@ -551,7 +551,7 @@ export default function AnswersPage({
             </DialogTitle>
           </DialogHeader>
           <div className="prose prose-sm max-w-none whitespace-pre-wrap page-enter rounded-lg bg-muted/30 p-4">
-            {activeExplanation}
+            {activeExplanation?.replace(/\\r\\n|\\r|\\n/g, "\n")}
           </div>
         </DialogContent>
       </Dialog>
