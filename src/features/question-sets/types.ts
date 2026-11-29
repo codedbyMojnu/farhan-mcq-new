@@ -136,6 +136,7 @@ export interface ExamQuestion {
   optionB: string;
   optionC: string;
   optionD: string;
+  optionOrder: string;
   subject: string | null;
   sortOrder: number;
 }
@@ -214,6 +215,7 @@ export interface ExamAttempt {
 export interface AnswerQuestionInput {
   questionId: string;
   selectedAnswer: string;
+  optionOrder?: string;
 }
 
 // --- Review types ---

@@ -208,7 +208,7 @@ export default function ExamPage({
 
   // Answer a question
   const handleAnswer = useCallback(
-    async (questionId: string, optionKey: string) => {
+    async (questionId: string, optionKey: string, optionOrder: string) => {
       if (!attempt) return;
 
       // Already answered - locked
@@ -220,6 +220,7 @@ export default function ExamPage({
         await questionSetService.answerQuestion(attempt.id, {
           questionId,
           selectedAnswer: optionKey,
+          optionOrder,
         });
       } catch {
         // Silently fail - answer is stored locally
@@ -481,7 +482,7 @@ export default function ExamPage({
                             <button
                               key={key}
                               type="button"
-                              onClick={() => handleAnswer(question.id, key)}
+                              onClick={() => handleAnswer(question.id, key, question.optionOrder)}
                               disabled={isLocked}
                               className={`flex w-full items-center gap-3 rounded-lg border-2 p-3.5 text-left transition-all duration-300 ${
                                 isSelected
