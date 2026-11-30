@@ -22,6 +22,7 @@ import type {
   ReviewQuestion,
 } from "@/features/question-sets";
 import { questionSetService } from "@/features/question-sets";
+import { PreviousYearExamTags } from "@/features/questions/components/previous-year-exam-tags";
 import {
   QuestionSetAccessBadge,
   QuestionSetMeta,
@@ -413,6 +414,7 @@ export default function AnswersPage({
                   <p className="text-lg leading-relaxed whitespace-pre-wrap">
                     {question.questionText}
                   </p>
+                  <PreviousYearExamTags exams={question.previousYearExams} />
                 </CardContent>
               </Card>
 

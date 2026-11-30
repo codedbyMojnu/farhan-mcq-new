@@ -15,6 +15,7 @@ import {
 } from "@/components/ui/loading-skeleton";
 import type { QuestionStats, ReviewQuestion } from "@/features/question-sets";
 import { questionSetService } from "@/features/question-sets";
+import { PreviousYearExamTags } from "@/features/questions/components/previous-year-exam-tags";
 import {
   ArrowLeft,
   BarChart3,
@@ -247,6 +248,7 @@ export default function ExamReviewPage({
             <p className="text-lg leading-relaxed whitespace-pre-wrap">
               {currentQuestion.questionText}
             </p>
+            <PreviousYearExamTags exams={currentQuestion.previousYearExams} />
           </CardContent>
         </Card>
 

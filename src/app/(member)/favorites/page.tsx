@@ -15,6 +15,7 @@ import {
 } from "@/components/ui/loading-skeleton";
 import type { QuestionStats, ReviewQuestion } from "@/features/question-sets";
 import { questionSetService } from "@/features/question-sets";
+import { PreviousYearExamTags } from "@/features/questions/components/previous-year-exam-tags";
 import {
   ArrowLeft,
   BarChart3,
@@ -176,6 +177,7 @@ export default function FavoritesPage() {
                   <p className="text-lg leading-relaxed whitespace-pre-wrap">
                     {question.questionText}
                   </p>
+                  <PreviousYearExamTags exams={question.previousYearExams} />
                 </CardContent>
               </Card>
 

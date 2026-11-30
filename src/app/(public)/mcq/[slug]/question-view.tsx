@@ -1,6 +1,7 @@
 import { PUBLIC_PAGE_WIDTH } from "@/components/public-page";
 import { ROUTES } from "@/config/routes";
 import type { PublicQuestionDto } from "@/features/questions";
+import { PreviousYearExamTags } from "@/features/questions/components/previous-year-exam-tags";
 import { publicMcqUrl } from "@/features/questions/server";
 import { sanitizeHtml } from "@/lib/sanitize";
 import Link from "next/link";
@@ -102,6 +103,8 @@ export function PublicQuestionView({
           >
             {question.questionText}
           </h1>
+
+          <PreviousYearExamTags exams={question.previousYearExams} />
 
           <ol className="mb-8 space-y-3">
             {optionLabels.map(({ key, text }) => {

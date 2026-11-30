@@ -1,3 +1,8 @@
+export interface PreviousYearExam {
+  examName: string;
+  examDate: string;
+}
+
 export interface QuestionSet {
   id: string;
   subExamCategoryId: string;
@@ -125,6 +130,7 @@ export interface Question {
   subTopic: string | null;
   slug: string | null;
   frequencyTag: string | null;
+  previousYearExams: PreviousYearExam[];
   sortOrder: number;
 }
 
@@ -138,6 +144,7 @@ export interface ExamQuestion {
   optionD: string;
   optionOrder: string;
   subject: string | null;
+  previousYearExams: PreviousYearExam[];
   sortOrder: number;
 }
 
@@ -231,6 +238,7 @@ export interface ReviewQuestion {
   explanation: string | null;
   subject: string | null;
   topic: string | null;
+  previousYearExams: PreviousYearExam[];
   sortOrder: number;
   userAnswer: string | null;
   isCorrect: boolean;

@@ -20,6 +20,7 @@ import type {
   QuestionSet,
 } from "@/features/question-sets";
 import { questionSetService } from "@/features/question-sets";
+import { PreviousYearExamTags } from "@/features/questions/components/previous-year-exam-tags";
 import {
   AlertTriangle,
   AlertTriangleIcon,
@@ -467,6 +468,7 @@ export default function ExamPage({
                       <p className="text-lg leading-relaxed whitespace-pre-wrap">
                         {question.questionText}
                       </p>
+                      <PreviousYearExamTags exams={question.previousYearExams} />
 
                       {/* Options */}
                       <div className="mt-4 space-y-2">

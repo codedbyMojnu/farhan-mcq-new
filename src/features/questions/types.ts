@@ -8,6 +8,11 @@ export interface AnswerInput {
 
 // --- MCQ Question types (matching backend DTOs) ---
 
+export interface PreviousYearExam {
+  examName: string;
+  examDate: string;
+}
+
 export interface McqQuestionDto {
   id: string;
   questionSetId: string;
@@ -23,6 +28,7 @@ export interface McqQuestionDto {
   subTopic: string | null;
   slug: string | null;
   frequencyTag: string | null;
+  previousYearExams: PreviousYearExam[];
   sortOrder: number;
 }
 
@@ -48,6 +54,7 @@ export interface PublicQuestionDto {
   topic: string | null;
   subTopic: string | null;
   frequencyTag: string | null;
+  previousYearExams: PreviousYearExam[];
   questionSetId: string;
   questionSetTitle: string;
   examCategoryName: string;
