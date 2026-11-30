@@ -10,6 +10,7 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { ContentSkeleton } from "@/components/ui/loading-skeleton";
+import { useAuth } from "@/features/auth";
 import { docxService, type DocxExportResult } from "@/features/docs";
 import { apiClient } from "@/lib/api-client";
 import { downloadBlob } from "@/lib/download-blob";
@@ -56,6 +57,7 @@ export function DocxPreview({
   showDonationBanner = false,
   maxWidthClassName = "max-w-2xl",
 }: DocxPreviewProps) {
+  const { user, isLoading: authLoading } = useAuth();
   const [data, setData] = useState<DocxExportResult | null>(null);
   const [loading, setLoading] = useState(true);
   const [downloading, setDownloading] = useState(false);
@@ -75,8 +77,34 @@ export function DocxPreview({
   }, [documentId]);
 
   useEffect(() => {
-    loadExport();
-  }, [loadExport]);
+    if (user) loadExport();
+  }, [user, loadExport]);
+
+  if (authLoading) {
+    return (
+      <div className={`mx-auto w-full px-4 py-8 sm:px-6 lg:px-8 ${maxWidthClassName}`}>
+        <ContentSkeleton />
+      </div>
+    );
+  }
+
+  if (!user) {
+    return (
+      <div className={`mx-auto w-full px-4 py-10 sm:px-6 lg:px-8 ${maxWidthClassName}`}>
+        <Card className="mx-auto max-w-md border-primary/20 text-center">
+          <CardContent className="flex flex-col items-center gap-3 py-10">
+            <h1 className="text-xl font-semibold tracking-tight">লগইন প্রয়োজন</h1>
+            <p className="text-sm text-muted-foreground">
+              Docx ফাইল দেখতে ও ডাউনলোড করতে লগইন করুন।
+            </p>
+            <Button asChild>
+              <Link href={`/login?next=/docs/preview/${documentId}`}>লগইন করুন</Link>
+            </Button>
+          </CardContent>
+        </Card>
+      </div>
+    );
+  }
 
   const filename = useMemo(() => {
     if (!data) return "";
