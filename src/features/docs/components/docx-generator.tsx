@@ -69,7 +69,7 @@ export function DocxGenerator({
   maxWidthClassName = "max-w-4xl",
 }: DocxGeneratorProps) {
   const router = useRouter();
-  const { user, isLoading: authLoading } = useAuth();
+  const { user, isLoading: authLoading, isAdmin } = useAuth();
 
   const [categories, setCategories] = useState<ExamCategory[]>([]);
   const [subCategories, setSubCategories] = useState<SubExamCategory[]>([]);
@@ -98,13 +98,13 @@ export function DocxGenerator({
       .then(setCategories)
       .catch(() => setCategories([]))
       .finally(() => setLoadingLists(false));
-    if (enforceFreeTier) {
+    if (enforceFreeTier && !isAdmin) {
       questionSetService
         .getFreeTierStatus()
         .then(setFreeTier)
         .catch(() => setFreeTier(null));
     }
-  }, [user, enforceFreeTier]);
+  }, [user, enforceFreeTier, isAdmin]);
 
   useEffect(() => {
     if (!examSlug) return;
@@ -144,15 +144,16 @@ export function DocxGenerator({
     () => sets.filter((s) => selectedIds.includes(s.id) && !s.isFree).length,
     [sets, selectedIds],
   );
+  const quotaApplies = enforceFreeTier && !isAdmin && !freeTier?.hasActivePackage;
   const quotaExceeded = Boolean(
-    enforceFreeTier &&
-      freeTier &&
-      !freeTier.hasActivePackage &&
-      paidSelected > freeTier.remaining,
+    quotaApplies && freeTier && paidSelected > freeTier.remaining,
   );
   const lockedSelected = useMemo(
-    () => sets.filter((s) => selectedIds.includes(s.id) && s.isLocked).length,
-    [sets, selectedIds],
+    () =>
+      isAdmin
+        ? 0
+        : sets.filter((s) => selectedIds.includes(s.id) && s.isLocked).length,
+    [sets, selectedIds, isAdmin],
   );
 
   function toggleSet(id: string) {
@@ -295,20 +296,18 @@ export function DocxGenerator({
         </p>
       </header>
 
-      {enforceFreeTier && freeTier && (
+      {quotaApplies && freeTier && (
         <Card className="border-primary/20 bg-primary/5">
           <CardContent className="flex flex-wrap items-center justify-between gap-3 py-4">
             <div className="space-y-0.5">
               <p className="text-sm font-medium">
-                {freeTier.hasActivePackage
-                  ? "আপনার প্যাকেজ সক্রিয় — সীমাহীন ডাউনলোড"
-                  : `ফ্রি কোটা: ${freeTier.limit - freeTier.used} / ${freeTier.limit}টি প্রশ্নসেট বাকি`}
+                ফ্রি কোটা: {freeTier.limit - freeTier.used} / {freeTier.limit}টি প্রশ্নসেট বাকি
               </p>
               <p className="text-xs text-muted-foreground">
                 ফ্রি ব্যবহারকারী শুধু অনুমোদিত প্রশ্নসেট ডাউনলোড করতে পারেন।
               </p>
             </div>
-            {!freeTier.hasActivePackage && freeTier.remaining === 0 && (
+            {freeTier.remaining === 0 && (
               <Button asChild size="sm">
                 <Link href="/subscriptions">প্যাকেজ কিনুন</Link>
               </Button>
@@ -400,7 +399,7 @@ export function DocxGenerator({
                   <label
                     key={set.id}
                     className={`flex cursor-pointer items-start gap-3 rounded-lg p-2 text-sm transition-colors hover:bg-muted/60 ${
-                      set.isLocked ? "opacity-60" : ""
+                      set.isLocked && !isAdmin ? "opacity-60" : ""
                     }`}
                   >
                     <input
@@ -420,7 +419,7 @@ export function DocxGenerator({
                         <Badge variant="outline" className="text-xs">
                           {set.isFree ? "ফ্রি" : "প্রিমিয়াম"}
                         </Badge>
-                        {set.isLocked && (
+                        {set.isLocked && !isAdmin && (
                           <Badge variant="destructive" className="text-xs">
                             লক করা
                           </Badge>
