@@ -1,40 +1,23 @@
 import type { ExamCategory } from "../types";
 import type { ExamCategoryService } from "./exam-category.service";
 
+// Mirrors the only two active production categories.
 const mockCategories: ExamCategory[] = [
   {
-    id: "1",
-    name: "জব সল্যুশন",
-    slug: "job-solution",
-    icon: "💼",
+    id: "examcat_farhan_mcq_book",
+    name: "Farhan MCQ book",
+    slug: "farhan-mcq-book",
+    icon: "📘",
     sortOrder: 1,
     isActive: true,
     createdAt: new Date().toISOString(),
   },
   {
-    id: "2",
-    name: "শিক্ষক নিয়োগ ও নিবন্ধন",
-    slug: "teacher-recruitment",
-    icon: "📚",
+    id: "examcat_daily_live_exam",
+    name: "Daily Live Exam",
+    slug: "daily-live-exam",
+    icon: "⚡",
     sortOrder: 2,
-    isActive: true,
-    createdAt: new Date().toISOString(),
-  },
-  {
-    id: "3",
-    name: "বিসিএস প্রস্তুতি",
-    slug: "bcs-preparation",
-    icon: "🏛️",
-    sortOrder: 3,
-    isActive: true,
-    createdAt: new Date().toISOString(),
-  },
-  {
-    id: "4",
-    name: "ব্যাংক নিয়োগ প্রস্তুতি",
-    slug: "bank-recruitment",
-    icon: "🏦",
-    sortOrder: 4,
     isActive: true,
     createdAt: new Date().toISOString(),
   },
@@ -42,7 +25,6 @@ const mockCategories: ExamCategory[] = [
 
 export const mockExamCategoryService: ExamCategoryService = {
   async getAll(_activeOnly?: boolean) {
-    // ← add param (mock ignores it)
     return mockCategories;
   },
   async getBySlug(slug: string) {

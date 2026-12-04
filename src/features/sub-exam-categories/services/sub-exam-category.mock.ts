@@ -1,67 +1,38 @@
 import type { SubExamCategory } from "../types";
 import type { SubExamCategoryService } from "./sub-exam-category.service";
 
+// Mirrors active production sub-categories only — no deactivated content.
 const mockSubCategories: Record<string, SubExamCategory[]> = {
-  "job-solution": [
+  "farhan-mcq-book": [
     {
-      id: "1",
-      examCategoryId: "c1",
-      name: "প্রাইমারি জব সল্যুশন - রিভিশন",
-      slug: "primary-job-solution-revision",
+      id: "subcat_book_01",
+      examCategoryId: "examcat_farhan_mcq_book",
+      name: "সাহিত্য · আধুনিক যুগ",
+      slug: "farhan-book-01",
       description: null,
       sortOrder: 1,
       isActive: true,
       createdAt: new Date().toISOString(),
     },
     {
-      id: "2",
-      examCategoryId: "c1",
-      name: "NTRCA জব সল্যুশন - রিভিশন",
-      slug: "ntrca-job-solution-revision",
+      id: "subcat_book_02",
+      examCategoryId: "examcat_farhan_mcq_book",
+      name: "ব্যাকরণ · শব্দার্থ ও প্রয়োগ",
+      slug: "farhan-book-02",
       description: null,
       sortOrder: 2,
-      isActive: true,
-      createdAt: new Date().toISOString(),
-    },
-    {
-      id: "3",
-      examCategoryId: "c1",
-      name: "জব সল্যুশন [৯ম - ১৩তম গ্রেড]",
-      slug: "job-solution-9th-13th-grade",
-      description: null,
-      sortOrder: 3,
-      isActive: true,
-      createdAt: new Date().toISOString(),
-    },
-    {
-      id: "4",
-      examCategoryId: "c1",
-      name: "জব সল্যুশন [১৪তম - ২০তম গ্রেড]",
-      slug: "job-solution-14th-20th-grade",
-      description: null,
-      sortOrder: 4,
       isActive: true,
       createdAt: new Date().toISOString(),
     },
   ],
-  "teacher-recruitment": [
+  "daily-live-exam": [
     {
-      id: "5",
-      examCategoryId: "c2",
-      name: "প্রাইমারি ফুল মডেল টেস্ট",
-      slug: "primary-full-model-test",
-      description: null,
+      id: "subcat_daily_live_11to20",
+      examCategoryId: "examcat_daily_live_exam",
+      name: "১১তম থেকে ২০তম গ্রেডের প্রস্তুতি",
+      slug: "11tom20-gred-prostuti",
+      description: "প্রতিদিন চারটি টপিকে ৪০ প্রশ্নের পেইড লাইভ পরীক্ষা",
       sortOrder: 1,
-      isActive: true,
-      createdAt: new Date().toISOString(),
-    },
-    {
-      id: "6",
-      examCategoryId: "c2",
-      name: "প্রাইমারি শিক্ষক নিয়োগ প্রস্তুতি [লং কোর্স]",
-      slug: "primary-teacher-long-course",
-      description: null,
-      sortOrder: 2,
       isActive: true,
       createdAt: new Date().toISOString(),
     },
@@ -96,7 +67,7 @@ export const mockSubExamCategoryService: SubExamCategoryService = {
   async update(id, input) {
     return {
       id,
-      examCategoryId: "c1",
+      examCategoryId: "examcat_farhan_mcq_book",
       name: input.name ?? "",
       slug: input.slug ?? "",
       description: input.description ?? null,

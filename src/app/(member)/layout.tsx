@@ -7,15 +7,16 @@ import { SubscriptionProvider } from "@/features/subscriptions";
 import { usePrefetchRoutes } from "@/hooks/use-prefetch-routes";
 import { Toaster } from "sonner";
 
+// Only active surfaces are prefetched. Deactivated exam categories are kept
+// out so no stale question content can be pulled into the member shell.
 const MEMBER_ROUTES = [
   "/dashboard",
-  "/exams/job-solution",
-  "/exams/teacher-recruitment",
-  "/exams/bcs-preparation",
+  "/mcq",
+  "/mcq/practice/farhan-mcq-book",
+  "/mcq/practice/daily-live-exam",
+  "/routines",
   "/profile",
   "/notifications",
-  "/videos",
-  "/earn",
 ];
 
 function MemberLayoutInner({ children }: { children: React.ReactNode }) {

@@ -17,7 +17,17 @@ const ADMIN_PREFIXES = ["/admin"];
 
 // Search engine-এ যে path কখনো যাবে না
 const NOINDEX_PREFIXES = [
-  "/exams/topic-wise-preparation/random-exams",
+  // Deactivated exam categories must never be indexed, even if an old URL
+  // is still linked somewhere.
+  "/exams/central-job-solution",
+  "/exams/subject-wise-preparation",
+  "/exams/topic-wise-preparation",
+  "/exams/somaj-seba-niyog-prostuti",
+  "/exams/teacher-nibondon-preparation",
+  "/exams/bcs-preparation",
+  "/exams/job-solution",
+  "/exams/teacher-recruitment",
+  "/exams/bank-recruitment",
   "/admin",
 ];
 
