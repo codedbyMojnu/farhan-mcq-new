@@ -48,7 +48,7 @@ export function LandingHeader() {
       <header className="cine-header">
         <div className="mx-auto flex w-full max-w-[1180px] items-center justify-between gap-4 px-4 sm:px-5 cine-header-in">
           <div className="flex min-w-0 items-center gap-5">
-            <Link href="/" className="shrink-0 cine-brand-name">
+            <Link href="/" scroll={false} className="shrink-0 cine-brand-name">
               Farhan <b>MCQ</b>
             </Link>
 
@@ -59,6 +59,7 @@ export function LandingHeader() {
                   <Link
                     key={href}
                     href={href}
+                    scroll={false}
                     data-active={active}
                     className="cine-navlink"
                   >
@@ -172,6 +173,7 @@ export function LandingHeader() {
             <Link
               key={href}
               href={href}
+              scroll={false}
               className="relative flex flex-1 flex-col items-center justify-center gap-0.5 py-2 text-[10px] font-semibold"
             >
               {active && (

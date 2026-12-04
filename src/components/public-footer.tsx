@@ -59,7 +59,7 @@ export function PublicFooter() {
 
         <div className="mt-10 flex flex-wrap gap-x-5 gap-y-2 border-t border-white/10 pt-6 text-sm">
           {FOOT_LINKS.map((l) => (
-            <Link key={l.href} href={l.href}>{l.label}</Link>
+            <Link key={l.href} href={l.href} scroll={false}>{l.label}</Link>
           ))}
         </div>
         <p className="mt-4 text-xs text-[#7e93ad]">

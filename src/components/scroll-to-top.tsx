@@ -22,18 +22,25 @@ export function ScrollToTop() {
     };
 
     reset();
-    // Next.js restores scroll after paint, so keep resetting for a few frames.
-    let second = 0;
-    const first = requestAnimationFrame(() => {
+
+    let stopped = false;
+    const onUserScroll = () => { stopped = true; };
+    window.addEventListener("wheel", onUserScroll, { passive: true });
+    window.addEventListener("touchstart", onUserScroll, { passive: true });
+
+    // Next.js can restore scroll after paint. Keep forcing the top for a short
+    // window, but stop the moment the visitor intentionally scrolls.
+    const guard = window.setInterval(() => {
+      if (stopped || window.scrollY === 0) return;
       reset();
-      second = requestAnimationFrame(reset);
-    });
-    const timer = window.setTimeout(reset, 150);
+    }, 40);
+    const stopGuard = window.setTimeout(() => window.clearInterval(guard), 900);
 
     return () => {
-      cancelAnimationFrame(first);
-      if (second) cancelAnimationFrame(second);
-      window.clearTimeout(timer);
+      window.removeEventListener("wheel", onUserScroll);
+      window.removeEventListener("touchstart", onUserScroll);
+      window.clearInterval(guard);
+      window.clearTimeout(stopGuard);
     };
   }, [pathname]);
 
