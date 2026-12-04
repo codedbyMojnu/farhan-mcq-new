@@ -14,7 +14,7 @@ import type { SubExamCategory } from "@/features/sub-exam-categories";
 import { useAuth } from "@/features/auth";
 import {
   ArrowLeft, ArrowRight, BookOpen, CheckCircle2, Clock, FileText,
-  LockKeyhole, Play, Star, Trophy,
+  LockKeyhole, Play, Star, Tag, Trophy,
 } from "lucide-react";
 import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
@@ -26,6 +26,36 @@ const bn = (n: number | string) => String(n).replace(/\d/g, (d) => "০১২৩
 const clean = (s: string) => s.replace(/^\s*[কখগঘ][\).]\s*/, "");
 const practicePath = (category: string, sub?: string, set?: string) =>
   `/mcq/practice/${category}${sub ? `/${sub}` : ""}${set ? `/${set}` : ""}`;
+
+// Set topics arrive either newline-separated (book sets) or comma-separated
+// (generated sets), sometimes HTML-escaped. Normalize both into clean chips.
+function topicList(raw?: string | null): string[] {
+  let value = raw ?? "";
+  for (let i = 0; i < 4; i++) {
+    value = value.replace(/&amp;/gi, "&").replace(/&#38;/g, "&").replace(/&quot;/gi, '"');
+  }
+  const lines = value.split(/\r?\n/).map((x) => x.trim()).filter(Boolean);
+  const parts = lines.length > 1
+    ? lines
+    : lines[0]?.split(/\s*,\s*/).map((x) => x.trim()).filter(Boolean) ?? [];
+  return parts.filter((t, i) => parts.indexOf(t) === i);
+}
+
+function TopicChips({ topics }: { topics?: string | null }) {
+  const items = topicList(topics);
+  if (!items.length) return null;
+  return (
+    <div className="mt-2 flex flex-wrap items-center gap-1.5">
+      <Tag className="size-3 shrink-0 text-[#5fe6f0]" />
+      {items.slice(0, 6).map((t) => (
+        <span key={t} className="rounded-full border border-white/12 bg-white/5 px-2 py-0.5 text-[11px] text-[#c9d6ea]">
+          {t}
+        </span>
+      ))}
+      {items.length > 6 && <span className="text-[11px] text-[#9fb3c8]">+{items.length - 6}</span>}
+    </div>
+  );
+}
 
 function GuestShell({ step, title, subtitle, back, children }: {
   step: number; title: string; subtitle: string; back?: string; children: React.ReactNode;
@@ -145,6 +175,7 @@ export function GuestSetListPage({ categorySlug, subSlug }: { categorySlug: stri
                   <div className="flex items-center gap-2"><Badge variant="secondary" className="bg-emerald-500/15 text-emerald-300">ফ্রি</Badge><span className="text-xs text-[#9fb3c8]">{bn(s.questionCount ?? 0)} প্রশ্ন</span></div>
                   <h2 className="mt-1 font-bold text-white">{s.title}</h2>
                   <p className="text-xs text-[#9fb3c8]">{s.subject} · {s.duration} মিনিট · {s.totalMarks} নম্বর</p>
+                  <TopicChips topics={s.topics} />
                 </div>
                 <div className="flex gap-2">
                   <Button asChild size="sm"><Link href={`${practicePath(categorySlug, subSlug, s.id)}?mode=exam&duration=${s.duration}`}><Play className="size-4" /> পরীক্ষা দিন</Link></Button>
@@ -160,6 +191,7 @@ export function GuestSetListPage({ categorySlug, subSlug }: { categorySlug: stri
                   <div className="flex items-center gap-2"><LockKeyhole className="size-4 text-[#f4b942]" /><Badge variant="outline" className="border-[#f4b94255] text-[#ffe0a0]">প্রিমিয়াম</Badge></div>
                   <h2 className="mt-1 font-bold text-white">{s.title}</h2>
                   <p className="text-xs text-[#9fb3c8]">এই সেট আনলক করতে বই বা সাবস্ক্রিপশন নিন।</p>
+                  <TopicChips topics={s.topics} />
                 </div>
                 <div className="flex gap-2">
                   <a className="cine-btn sm" href={WA} target="_blank" rel="noreferrer">বই নিন</a>
