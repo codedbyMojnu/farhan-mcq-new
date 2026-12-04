@@ -265,13 +265,6 @@ export function VanillaLanding() {
         </symbol>
       </svg>
 
-      <nav>
-        <div className="w">
-          <div className="logo">Farhan <b>MCQ</b></div>
-          <a className="btn wa" href={WA} target="_blank" rel="noreferrer" style={{ padding: "10px 20px", fontSize: 15 }}>অর্ডার করুন</a>
-        </div>
-      </nav>
-
       <header className="hero">
         <canvas id="rain" ref={canvasRef} />
         <div className="w">

@@ -13,7 +13,7 @@ export function PublicChrome({ children }: { children: React.ReactNode }) {
   return (
     <>
       <ScrollToTop />
-      {!isLanding && <LandingHeader />}
+      <LandingHeader />
       <main className="min-h-[60vh]">{children}</main>
       {!isLanding && <PublicFooter />}
     </>
