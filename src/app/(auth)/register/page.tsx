@@ -62,7 +62,12 @@ export default function RegisterPage() {
       setStep("otp");
       setResendIn(45);
     } catch (err) {
-      setError(err instanceof Error ? err.message : "OTP পাঠানো যায়নি");
+      const message = err instanceof Error ? err.message : "";
+      setError(
+        /OTP delivery|SMS_SEND_FAILED|temporarily unavailable/i.test(message)
+          ? "OTP পাঠানো যাচ্ছে না। কিছুক্ষণ পর আবার চেষ্টা করুন।"
+          : message || "OTP পাঠানো যায়নি",
+      );
     } finally {
       setLoading(false);
     }
