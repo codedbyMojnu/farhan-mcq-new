@@ -60,7 +60,12 @@ export default function LoginPage() {
           : "/dashboard";
       router.push(safeNext);
     } catch (err) {
-      setError(err instanceof Error ? err.message : "লগইন ব্যর্থ হয়েছে");
+      const message = err instanceof Error ? err.message : "";
+      setError(
+        /429|rate.?limit|too many (requests|authentication)/i.test(message)
+          ? "অনেকবার চেষ্টা করেছেন। কিছুক্ষণ (প্রায় ১৫ মিনিট) অপেক্ষা করে আবার লগইন করুন।"
+          : message || "লগইন ব্যর্থ হয়েছে",
+      );
     }
   }
 
