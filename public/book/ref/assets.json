@@ -1,0 +1,98 @@
+[
+  {
+    "name": "cover.jpg",
+    "mime": "image/jpeg",
+    "bytes": 52024,
+    "context": "ass=\"cvw\"><div class=\"orb\"></div><img class=\"cv\" id=\"cv\" alt=\"বইয়ের কভার\" src=\""
+  },
+  {
+    "name": "trailer-1.mp4",
+    "mime": "video/mp4",
+    "bytes": 1212237,
+    "context": "লঞ্চ অফার ও অর্ডারের উপায়</li></ul></div><div class=\"cine\"><video id=\"tv\" src=\""
+  },
+  {
+    "name": "demo-01.jpg",
+    "mime": "image/jpeg",
+    "bytes": 65472,
+    "context": "const CFG={price:199,old:249,wa:'8801788262433',demoFeed:true}; const P=[{\"s\": \""
+  },
+  {
+    "name": "demo-02.jpg",
+    "mime": "image/jpeg",
+    "bytes": 108939,
+    "context": "V7jpdKpQ0mzo1INTp0IRkk1waikwAc7of/Z\", \"w\": 786, \"h\": 1111, \"t\": \"কভার\"}, {\"s\": \""
+  },
+  {
+    "name": "demo-03.jpg",
+    "mime": "image/jpeg",
+    "bytes": 71835,
+    "context": "EIQgEIQgEIQgEIQgEIQgEIQgEIQgP/Z\", \"w\": 786, \"h\": 1111, \"t\": \"সূচিপত্র\"}, {\"s\": \""
+  },
+  {
+    "name": "demo-04.jpg",
+    "mime": "image/jpeg",
+    "bytes": 69701,
+    "context": "iIgIiICIiAiIgIiICIiAiIg//Z\", \"w\": 786, \"h\": 1111, \"t\": \"ডেটা ও পদ্ধতি\"}, {\"s\": \""
+  },
+  {
+    "name": "demo-05.jpg",
+    "mime": "image/jpeg",
+    "bytes": 39041,
+    "context": "iICIiAiIgIiICIiD/9k=\", \"w\": 786, \"h\": 1111, \"t\": \"মাস্টার প্রায়োরিটি\"}, {\"s\": \""
+  },
+  {
+    "name": "demo-06.jpg",
+    "mime": "image/jpeg",
+    "bytes": 70128,
+    "context": "AAAAAAAAAAAAAAAB//9k=\", \"w\": 786, \"h\": 1111, \"t\": \"অগ্রাধিকার-পিরামিড\"}, {\"s\": \""
+  },
+  {
+    "name": "demo-07.jpg",
+    "mime": "image/jpeg",
+    "bytes": 69398,
+    "context": "ERAREQEREBERAREQP/Z\", \"w\": 786, \"h\": 1111, \"t\": \"টপিক ও সাব-টপিক সূচি\"}, {\"s\": \""
+  },
+  {
+    "name": "demo-08.jpg",
+    "mime": "image/jpeg",
+    "bytes": 86921,
+    "context": "IiAiIgIiICIiAiIgIiICIiB/9k=\", \"w\": 1111, \"h\": 786, \"t\": \"প্রশ্নব্যাংক\"}, {\"s\": \""
+  },
+  {
+    "name": "demo-09.jpg",
+    "mime": "image/jpeg",
+    "bytes": 81959,
+    "context": "A//9k=\", \"w\": 1111, \"h\": 786, \"t\": \"প্রশ্নব্যাংক: ফ্রিকুয়েন্সি ট্যাগ\"}, {\"s\": \""
+  },
+  {
+    "name": "demo-10.jpg",
+    "mime": "image/jpeg",
+    "bytes": 65970,
+    "context": "IgIiICIiAiIgIiICIiAiIgIiIH/9k=\", \"w\": 1111, \"h\": 786, \"t\": \"সুপার ১০০\"}, {\"s\": \""
+  },
+  {
+    "name": "demo-11.jpg",
+    "mime": "image/jpeg",
+    "bytes": 15685,
+    "context": "iIgIiICIiAiIgIiIP/Z\", \"w\": 786, \"h\": 1111, \"t\": \"৯০ দিনের রোডম্যাপ\"}],L=[{\"s\": \""
+  },
+  {
+    "name": "demo-12.jpg",
+    "mime": "image/jpeg",
+    "bytes": 14528,
+    "context": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAD//2Q==\", \"w\": 1111, \"h\": 786}, {\"s\": \""
+  },
+  {
+    "name": "demo-13.jpg",
+    "mime": "image/jpeg",
+    "bytes": 15977,
+    "context": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA/9k=\", \"w\": 1111, \"h\": 786}, {\"s\": \""
+  },
+  {
+    "name": "demo-book-1.pdf",
+    "mime": "application/pdf",
+    "bytes": 1216072,
+    "context": "href='https://wa.me/'+CFG.wa+'?text='+encodeURIComponent('বই')); $('#dl').href='"
+  }
+]

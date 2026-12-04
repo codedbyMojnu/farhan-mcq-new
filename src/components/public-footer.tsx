@@ -1,3 +1,5 @@
+"use client";
+
 import { ArrowRight, Download, MessageCircle, Sparkles } from "lucide-react";
 import Link from "next/link";
 
