@@ -88,24 +88,6 @@ export default function BookLanding() {
 
   return (
     <div className="cine">
-      <nav className="cine-nav">
-        <div className="cine-w cine-nav-in">
-          <Link href="/" className="cine-logo">Farhan <b>MCQ</b></Link>
-          <div className="flex items-center gap-3">
-            <nav className="hidden items-center gap-4 text-sm text-[#c9d6ea] md:flex">
-              <Link href="/mcq" className="hover:text-white">ফ্রি প্রশ্ন</Link>
-              <Link href="/pdf-library" className="hover:text-white">PDF</Link>
-              <Link href="/routines" className="hover:text-white">Routines</Link>
-              <Link href="/docs" className="hover:text-white">Docx</Link>
-              <Link href="/job-circular" className="hover:text-white">Job</Link>
-              <Link href="/videos" className="hover:text-white">Video</Link>
-            </nav>
-            <Link href="/login" className="hidden text-sm text-[#c9d6ea] sm:block">লগইন</Link>
-            <a href={WA} target="_blank" rel="noreferrer" className="cine-btn sm">অর্ডার করুন</a>
-          </div>
-        </div>
-      </nav>
-
       <header className="cine-hero">
         <div className="cine-w cine-hero-grid">
           <div className="cine-rv in">
@@ -284,10 +266,6 @@ export default function BookLanding() {
           </div>
         </div>
       </section>
-
-      <footer className="border-t border-white/10 py-8 text-center text-xs text-[#9fb3c8]">
-        © ২০২৬ Farhan MCQ · farhanmcq.com · সর্বস্বত্ব সংরক্ষিত।
-      </footer>
 
       <div className="cine-mobile-cta">
         <span>লঞ্চ অফার <b className="text-[#f4b942]">৳{bn(199)}</b></span>
