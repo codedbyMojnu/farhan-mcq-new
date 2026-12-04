@@ -27,7 +27,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 
 const NAV_LINKS = [
-  { href: "/mcq", label: "ফ্রি প্রশ্ন", short: "MCQ", icon: Sparkles },
+  { href: "/mcq", label: "ফ্রি প্রশ্ন", short: "ফ্রি প্রশ্ন", icon: Sparkles },
   { href: "/pdf-library", label: "PDF", short: "PDF", icon: Folder },
   { href: "/routines", label: "Routines", short: "Routine", icon: BookOpen },
   { href: "/docs", label: "Docx", short: "Docx", icon: FileEdit, isNew: true },
