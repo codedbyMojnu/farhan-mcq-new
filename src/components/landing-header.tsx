@@ -78,6 +78,11 @@ export function LandingHeader() {
           </div>
 
           <div className="flex shrink-0 items-center gap-2">
+            {/* Mobile header nav: desktop links are hidden below lg. */}
+            <Link href="/mcq" scroll={false} className="cine-navlink lg:hidden" aria-label="ফ্রি প্রশ্ন">
+              <Sparkles className="size-3.5" />
+              ফ্রি প্রশ্ন
+            </Link>
             {user ? (
               <DropdownMenu>
                 <DropdownMenuTrigger asChild>

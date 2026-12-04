@@ -396,6 +396,8 @@
   border-top: 1px solid #ffffff14;
   background: #07142aee;
   backdrop-filter: blur(14px);
+  /* Above the landing sticky order strip and decorative overlays. */
+  z-index: 110;
 }
 
 .cine-public .cine-page-title {
