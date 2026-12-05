@@ -149,6 +149,7 @@ export function GuestSubCategoryPage({ categorySlug }: { categorySlug: string })
 }
 
 export function GuestSetListPage({ categorySlug, subSlug }: { categorySlug: string; subSlug: string }) {
+  const { isAdmin } = useAuth();
   const [sets, setSets] = useState<QuestionSet[]>([]);
   const [loading, setLoading] = useState(true);
   useEffect(() => {
@@ -159,8 +160,9 @@ export function GuestSetListPage({ categorySlug, subSlug }: { categorySlug: stri
     ]).then(([live, archive]) => setSets(live ? [live, ...archive] : archive)).catch(() => setSets([])).finally(() => setLoading(false));
   }, [subSlug]);
 
-  const free = useMemo(() => sets.filter((s) => s.isFree), [sets]);
-  const paid = useMemo(() => sets.filter((s) => !s.isFree), [sets]);
+  // Admins have free access to every set, paid or inactive.
+  const free = useMemo(() => sets.filter((s) => isAdmin || s.isFree), [sets, isAdmin]);
+  const paid = useMemo(() => isAdmin ? [] : sets.filter((s) => !s.isFree), [sets, isAdmin]);
 
   return (
     <GuestShell
@@ -175,7 +177,7 @@ export function GuestSetListPage({ categorySlug, subSlug }: { categorySlug: stri
             <Card key={s.id} className="card-hover-lift">
               <CardContent className="flex flex-wrap items-center justify-between gap-4 py-4">
                 <div className="min-w-0">
-                  <div className="flex items-center gap-2"><Badge variant="secondary" className="bg-emerald-500/15 text-emerald-300">ফ্রি</Badge><span className="text-xs text-[#9fb3c8]">{bn(s.questionCount ?? 0)} প্রশ্ন</span></div>
+                  <div className="flex items-center gap-2"><Badge variant="secondary" className="bg-emerald-500/15 text-emerald-300">{isAdmin && !s.isFree ? "অ্যাডমিন" : "ফ্রি"}</Badge><span className="text-xs text-[#9fb3c8]">{bn(s.questionCount ?? 0)} প্রশ্ন</span></div>
                   <h2 className="mt-1 flex flex-wrap items-center gap-2 font-bold text-white">{s.title}<HiddenBadge isActive={s.isActive} /></h2>
                   <p className="text-xs text-[#9fb3c8]">{s.subject} · {s.duration} মিনিট · {s.totalMarks} নম্বর</p>
                   <TopicChips topics={s.topics} />
