@@ -14,6 +14,7 @@ interface AuthContextType {
   user: AuthUser | null;
   isLoading: boolean;
   isAdmin: boolean;
+  isSuperAdmin: boolean;
   login: (
     data: import("../types").LoginInput,
   ) => Promise<import("../types").AuthResponse>;
@@ -64,7 +65,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       value={{
         user,
         isLoading,
-        isAdmin: user?.role === "ADMIN",
+        isAdmin: user?.role === "ADMIN" || user?.role === "SUPER_ADMIN",
+        isSuperAdmin: user?.role === "SUPER_ADMIN",
         login,
         register,
         updateUser,

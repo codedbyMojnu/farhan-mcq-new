@@ -3,8 +3,10 @@ export interface AuthUser {
   mobile: string;
   name: string | null;
   photo: string | null;
-  role: "USER" | "ADMIN";
+  role: "USER" | "ADMIN" | "SUPER_ADMIN";
   isActive: boolean;
+  isBlocked?: boolean;
+  adminPermissions?: { create: boolean; update: boolean; delete: boolean };
   createdAt: string;
 }
 

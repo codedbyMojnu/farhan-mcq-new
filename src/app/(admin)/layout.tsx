@@ -3,6 +3,7 @@
 import { AppLayout } from "@/components/layout/app-layout";
 import { PageLoadingSkeleton } from "@/components/ui/loading-skeleton";
 import { AuthProvider, useAuth } from "@/features/auth";
+import { ActivityBell } from "@/features/admin-management/components/activity-bell";
 import { Toaster } from "sonner";
 
 function AdminLayoutInner({ children }: { children: React.ReactNode }) {
@@ -21,6 +22,7 @@ function AdminLayoutInner({ children }: { children: React.ReactNode }) {
       }}
       isAdmin={true}
     >
+      <ActivityBell />
       {children}
     </AppLayout>
   );

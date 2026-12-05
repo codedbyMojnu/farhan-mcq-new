@@ -18,6 +18,7 @@ import {
   Receipt,
   Search,
   Settings,
+  ShieldCheck,
   Star,
   User,
   Video,
@@ -45,6 +46,8 @@ export const memberNav: NavItem[] = [
 
 export const adminNav: NavItem[] = [
   { label: "অ্যাডমিন হোম", href: ROUTES.admin, icon: LayoutDashboard },
+  { label: "অ্যাডমিন ব্যবস্থাপনা", href: "/admin/admins", icon: ShieldCheck },
+  { label: "অ্যাক্টিভিটি ইন্টেলিজেন্স", href: "/admin/activity", icon: Bell },
   { label: "অ্যাডমিন সার্চ", href: ROUTES.adminSearch || "/admin/search", icon: Search },
   { label: "টপিক ডাউনলোড", href: ROUTES.adminTopicDownload || "/admin/topic-download", icon: Download },
   { label: "ক্যাটাগরি", href: ROUTES.adminCategories, icon: FolderOpen },

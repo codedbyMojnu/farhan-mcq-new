@@ -3,7 +3,7 @@ import { NextRequest, NextResponse } from "next/server";
 
 interface JwtPayload {
   userId: string;
-  role: "USER" | "ADMIN";
+  role: "USER" | "ADMIN" | "SUPER_ADMIN";
 }
 
 /**
@@ -23,7 +23,7 @@ export function requireAdmin(req: NextRequest): NextResponse | null {
   }
   try {
     const payload = jwt.verify(header.slice(7), secret) as JwtPayload;
-    if (payload.role !== "ADMIN") {
+    if (payload.role !== "ADMIN" && payload.role !== "SUPER_ADMIN") {
       return NextResponse.json({ error: "Forbidden" }, { status: 403 });
     }
     return null;
