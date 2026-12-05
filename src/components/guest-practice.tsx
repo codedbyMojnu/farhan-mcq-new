@@ -1,6 +1,7 @@
 "use client";
 
 import { Badge } from "@/components/ui/badge";
+import { HiddenBadge } from "@/components/hidden-badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { ContentSkeleton } from "@/components/ui/loading-skeleton";
@@ -113,6 +114,7 @@ export function GuestCategoryPage() {
           <Link key={c.slug} href={practicePath(c.slug)} className="flex items-center gap-3 rounded-xl border border-white/12 bg-white/5 p-4 transition hover:border-[#f4b942] hover:bg-[#f4b94212]">
             <span className="text-xl">{c.icon || "📘"}</span>
             <span className="text-sm font-semibold text-white">{c.name}</span>
+            <HiddenBadge isActive={c.isActive} />
           </Link>
         ))}
       </div>
@@ -138,6 +140,7 @@ export function GuestSubCategoryPage({ categorySlug }: { categorySlug: string })
         {subs.filter((s) => !s.isAdminOnly).map((s) => (
           <Link key={s.id} href={practicePath(categorySlug, s.slug)} className="rounded-full border border-white/12 bg-white/5 px-4 py-2 text-sm font-semibold text-[#c9d6ea] transition hover:border-[#0fa3b1] hover:text-white">
             {s.name}
+            <HiddenBadge isActive={s.isActive} />
           </Link>
         ))}
       </div>
@@ -173,7 +176,7 @@ export function GuestSetListPage({ categorySlug, subSlug }: { categorySlug: stri
               <CardContent className="flex flex-wrap items-center justify-between gap-4 py-4">
                 <div className="min-w-0">
                   <div className="flex items-center gap-2"><Badge variant="secondary" className="bg-emerald-500/15 text-emerald-300">ফ্রি</Badge><span className="text-xs text-[#9fb3c8]">{bn(s.questionCount ?? 0)} প্রশ্ন</span></div>
-                  <h2 className="mt-1 font-bold text-white">{s.title}</h2>
+                  <h2 className="mt-1 flex flex-wrap items-center gap-2 font-bold text-white">{s.title}<HiddenBadge isActive={s.isActive} /></h2>
                   <p className="text-xs text-[#9fb3c8]">{s.subject} · {s.duration} মিনিট · {s.totalMarks} নম্বর</p>
                   <TopicChips topics={s.topics} />
                 </div>
@@ -189,7 +192,7 @@ export function GuestSetListPage({ categorySlug, subSlug }: { categorySlug: stri
               <CardContent className="flex flex-wrap items-center justify-between gap-4 py-4">
                 <div className="min-w-0">
                   <div className="flex items-center gap-2"><LockKeyhole className="size-4 text-[#f4b942]" /><Badge variant="outline" className="border-[#f4b94255] text-[#ffe0a0]">প্রিমিয়াম</Badge></div>
-                  <h2 className="mt-1 font-bold text-white">{s.title}</h2>
+                  <h2 className="mt-1 flex flex-wrap items-center gap-2 font-bold text-white">{s.title}<HiddenBadge isActive={s.isActive} /></h2>
                   <p className="text-xs text-[#9fb3c8]">এই সেট আনলক করতে বই বা সাবস্ক্রিপশন নিন।</p>
                   <TopicChips topics={s.topics} />
                 </div>

@@ -1,4 +1,5 @@
 import { Card, CardHeader, CardTitle } from "@/components/ui/card";
+import { HiddenBadge } from "@/components/hidden-badge";
 import Link from "next/link";
 import type { ExamCategory } from "../types";
 
@@ -25,6 +26,7 @@ export function CategoryGrid({ categories }: { categories: ExamCategory[] }) {
               <CardTitle className="text-sm sm:text-base font-medium group-hover:text-primary transition-colors duration-200">
                 {category.name}
               </CardTitle>
+              <HiddenBadge isActive={category.isActive} />
             </CardHeader>
           </Card>
         </Link>
