@@ -103,6 +103,31 @@ export default function DashboardPage() {
         </section>
       </Link>
 
+      {/* All exam categories, directly under the book card */}
+      <section>
+        <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+          <h2 className="text-sm font-semibold text-muted-foreground">সব পরীক্ষা / ক্যাটাগরি</h2>
+          <Link href={ROUTES.exams} className="text-xs font-medium text-primary hover:underline">সব দেখুন →</Link>
+        </div>
+        <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-4">
+          {categories.map((c) => (
+            <Link
+              key={c.id}
+              href={`/exams/${c.slug}`}
+              className="card-hover-lift flex items-center gap-3 rounded-xl border bg-card p-3 transition hover:border-primary/40 hover:text-primary"
+            >
+              <span className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-primary/10 text-lg">
+                {c.icon || "📘"}
+              </span>
+              <span className="min-w-0 truncate text-sm font-medium">{c.name}</span>
+            </Link>
+          ))}
+          {!categories.length && (
+            <p className="col-span-full text-sm text-muted-foreground">কোনো ক্যাটাগরি পাওয়া যায়নি।</p>
+          )}
+        </div>
+      </section>
+
       {/* Compact status cards — one glance, no stacking */}
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
         <Card className="card-hover-lift">

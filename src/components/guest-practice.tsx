@@ -125,40 +125,110 @@ export function GuestCategoryPage() {
 export function GuestSubCategoryPage({ categorySlug }: { categorySlug: string }) {
   const [subs, setSubs] = useState<SubExamCategory[]>([]);
   const [category, setCategory] = useState<ExamCategory | null>(null);
+  const [loading, setLoading] = useState(true);
   useEffect(() => {
-    examCategoryService.getBySlug(categorySlug).then(setCategory).catch(() => setCategory(null));
-    subExamCategoryService.getByCategorySlug(categorySlug).then(setSubs).catch(() => setSubs([]));
+    let alive = true;
+    setLoading(true);
+    Promise.all([
+      examCategoryService.getBySlug(categorySlug),
+      subExamCategoryService.getByCategorySlug(categorySlug),
+    ]).then(([cat, list]) => {
+      if (!alive) return;
+      setCategory(cat);
+      setSubs(list);
+    }).catch(() => {
+      if (!alive) return;
+      setCategory(null);
+      setSubs([]);
+    }).finally(() => { if (alive) setLoading(false); });
+    return () => { alive = false; };
   }, [categorySlug]);
+
+  const visible = subs.filter((s) => !s.isAdminOnly);
   return (
     <GuestShell
       step={2}
       title={`${category?.name ?? "পরীক্ষা"} — সাব-ক্যাটাগরি`}
-      subtitle="এখন আপনার বিষয় বা সাব-ক্যাটাগরি বেছে নিন। শুধু ফ্রি প্রশ্নসেট এখানে খেলা যাবে।"
+      subtitle="এখন আপনার বিষয় বা সাব-ক্যাটাগরি বেছে নিন। প্রতিটি সাব-ক্যাটাগরির ফ্রি প্রশ্নসেট এখানে খেলা যাবে।"
       back="/mcq"
     >
-      <div className="flex flex-wrap gap-2">
-        {subs.filter((s) => !s.isAdminOnly).map((s) => (
-          <Link key={s.id} href={practicePath(categorySlug, s.slug)} className="rounded-full border border-white/12 bg-white/5 px-4 py-2 text-sm font-semibold text-[#c9d6ea] transition hover:border-[#0fa3b1] hover:text-white">
-            {s.name}
-            <HiddenBadge isActive={s.isActive} />
-          </Link>
-        ))}
-      </div>
+      {loading ? <ContentSkeleton /> : visible.length === 0 ? (
+        <div className="rounded-xl border border-white/12 bg-white/5 px-4 py-10 text-center text-sm text-[#9fb3c8]">
+          এই ক্যাটাগরিতে এখনো কোনো সাব-ক্যাটাগরি যোগ হয়নি
+        </div>
+      ) : (
+        <div className="grid grid-cols-1 gap-2 lg:grid-cols-2">
+          {visible.map((s) => (
+            <Link key={s.id} href={practicePath(categorySlug, s.slug)}
+              className="card-hover-lift flex items-center justify-between gap-3 rounded-xl border border-white/12 bg-white/5 px-4 py-4 transition hover:border-[#f4b942] hover:bg-[#f4b94212]">
+              <span className="flex flex-wrap items-center gap-2">
+                <span className="text-base font-semibold text-white">{s.name}</span>
+                <HiddenBadge isActive={s.isActive} />
+              </span>
+              <ArrowRight className="size-5 shrink-0 text-[#9fb3c8]" />
+            </Link>
+          ))}
+        </div>
+      )}
     </GuestShell>
+  );
+}
+
+const GUEST_PAGE_SIZE = 12;
+
+function GuestPagination({ page, totalPages, onPage }: { page: number; totalPages: number; onPage: (p: number) => void }) {
+  if (totalPages <= 1) return null;
+  return (
+    <div className="mt-6 flex flex-wrap items-center justify-center gap-2">
+      <button className="cine-btn ghost sm" disabled={page <= 1} onClick={() => onPage(page - 1)}>আগের</button>
+      <Badge variant="outline" className="border-white/15 text-[#c9d6ea]">{bn(page)} / {bn(totalPages)}</Badge>
+      <button className="cine-btn ghost sm" disabled={page >= totalPages} onClick={() => onPage(page + 1)}>পরের</button>
+    </div>
   );
 }
 
 export function GuestSetListPage({ categorySlug, subSlug }: { categorySlug: string; subSlug: string }) {
   const { isAdmin } = useAuth();
   const [sets, setSets] = useState<QuestionSet[]>([]);
+  const [page, setPage] = useState(1);
+  const [totalPages, setTotalPages] = useState(1);
+  const [total, setTotal] = useState(0);
   const [loading, setLoading] = useState(true);
+
   useEffect(() => {
+    let alive = true;
     setLoading(true);
-    Promise.all([
-      questionSetService.getLiveBySubCategorySlug(subSlug),
-      questionSetService.getArchiveBySubCategorySlug(subSlug),
-    ]).then(([live, archive]) => setSets(live ? [live, ...archive] : archive)).catch(() => setSets([])).finally(() => setLoading(false));
-  }, [subSlug]);
+    (async () => {
+      let archive: QuestionSet[] = [];
+      let pages = 1;
+      let count = 0;
+      try {
+        const res = await questionSetService.getArchiveBySubCategorySlugPaged(subSlug, page, GUEST_PAGE_SIZE);
+        if (!alive) return;
+        archive = res.data ?? [];
+        pages = res.totalPages ?? 1;
+        count = res.total ?? archive.length;
+      } catch {
+        try {
+          const all = await questionSetService.getArchiveBySubCategorySlug(subSlug);
+          if (!alive) return;
+          const start = (page - 1) * GUEST_PAGE_SIZE;
+          archive = all.slice(start, start + GUEST_PAGE_SIZE);
+          count = all.length;
+          pages = Math.max(1, Math.ceil(count / GUEST_PAGE_SIZE));
+        } catch { if (alive) { archive = []; count = 0; pages = 1; } }
+      }
+      if (!alive) return;
+      let live: QuestionSet | null = null;
+      try { live = await questionSetService.getLiveBySubCategorySlug(subSlug); } catch { /* no live set */ }
+      if (!alive) return;
+      setSets(page === 1 && live ? [live, ...archive] : archive);
+      setTotal(count);
+      setTotalPages(pages);
+      setLoading(false);
+    })();
+    return () => { alive = false; };
+  }, [subSlug, page]);
 
   // Admins have free access to every set, paid or inactive.
   const free = useMemo(() => sets.filter((s) => isAdmin || s.isFree), [sets, isAdmin]);
@@ -168,44 +238,73 @@ export function GuestSetListPage({ categorySlug, subSlug }: { categorySlug: stri
     <GuestShell
       step={3}
       title="প্রশ্নসেট বেছে নিন"
-      subtitle="পরীক্ষা দিন অথবা উত্তর-ব্যাখ্যা দেখুন। যেকোনো একটি বেছে নিন—সব কিছু ব্রাউজারেই চলবে, কোনো তথ্য সেভ হবে না。"
+      subtitle="পরীক্ষা দিন অথবা উত্তর-ব্যাখ্যা দেখুন। যেকোনো একটি বেছে নিন—সব কিছু ব্রাউজারেই চলবে, কোনো তথ্য সেভ হবে না।"
       back={practicePath(categorySlug)}
     >
-      {loading ? <ContentSkeleton /> : (
-        <div className="space-y-3">
-          {free.map((s) => (
-            <Card key={s.id} className="card-hover-lift">
-              <CardContent className="flex flex-wrap items-center justify-between gap-4 py-4">
-                <div className="min-w-0">
-                  <div className="flex items-center gap-2"><Badge variant="secondary" className="bg-emerald-500/15 text-emerald-300">{isAdmin && !s.isFree ? "অ্যাডমিন" : "ফ্রি"}</Badge><span className="text-xs text-[#9fb3c8]">{bn(s.questionCount ?? 0)} প্রশ্ন</span></div>
-                  <h2 className="mt-1 flex flex-wrap items-center gap-2 font-bold text-white">{s.title}<HiddenBadge isActive={s.isActive} /></h2>
-                  <p className="text-xs text-[#9fb3c8]">{s.subject} · {s.duration} মিনিট · {s.totalMarks} নম্বর</p>
-                  <TopicChips topics={s.topics} />
-                </div>
-                <div className="flex gap-2">
-                  <Button asChild size="sm"><Link href={`${practicePath(categorySlug, subSlug, s.id)}?mode=exam&duration=${s.duration}`}><Play className="size-4" /> পরীক্ষা দিন</Link></Button>
-                  <Button asChild size="sm" variant="outline"><Link href={`${practicePath(categorySlug, subSlug, s.id)}?mode=answers`}><FileText className="size-4" /> উত্তর দেখুন</Link></Button>
-                </div>
-              </CardContent>
-            </Card>
-          ))}
-          {paid.map((s) => (
-            <Card key={s.id} className="border-[#f4b94233] bg-[#f4b94208]">
-              <CardContent className="flex flex-wrap items-center justify-between gap-4 py-4">
-                <div className="min-w-0">
-                  <div className="flex items-center gap-2"><LockKeyhole className="size-4 text-[#f4b942]" /><Badge variant="outline" className="border-[#f4b94255] text-[#ffe0a0]">প্রিমিয়াম</Badge></div>
-                  <h2 className="mt-1 flex flex-wrap items-center gap-2 font-bold text-white">{s.title}<HiddenBadge isActive={s.isActive} /></h2>
-                  <p className="text-xs text-[#9fb3c8]">এই সেট আনলক করতে বই বা সাবস্ক্রিপশন নিন।</p>
-                  <TopicChips topics={s.topics} />
-                </div>
-                <div className="flex gap-2">
-                  <a className="cine-btn sm" href={WA} target="_blank" rel="noreferrer">বই নিন</a>
-                  <Link className="cine-btn ghost sm" href="/subscriptions">সাবস্ক্রিপশন</Link>
-                </div>
-              </CardContent>
-            </Card>
-          ))}
+      <div className="mb-4 flex items-center justify-between text-xs text-[#9fb3c8]">
+        <span>মোট {bn(total)}টি সেট</span>
+        <span>পৃষ্ঠা {bn(page)} / {bn(totalPages)}</span>
+      </div>
+      {loading ? <ContentSkeleton /> : sets.length === 0 ? (
+        <div className="rounded-xl border border-white/12 bg-white/5 px-4 py-10 text-center text-sm text-[#9fb3c8]">
+          কোনো প্রশ্নসেট পাওয়া যায়নি
         </div>
+      ) : (
+        <>
+          <div className="grid gap-3 lg:grid-cols-2">
+            {free.map((s, i) => (
+              <Card key={s.id} className="card-hover-lift border-white/12 bg-white/5">
+                <CardContent className="flex h-full flex-col gap-3 py-4">
+                  <div className="flex items-start justify-between gap-2">
+                    <span className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-[#f4b94222] text-xs font-bold text-[#ffe0a0]">
+                      {bn((page - 1) * GUEST_PAGE_SIZE + i + 1)}
+                    </span>
+                    <div className="flex flex-wrap items-center gap-2">
+                      {s.isLive && <Badge className="bg-emerald-500/20 text-emerald-300">LIVE</Badge>}
+                      <Badge variant="secondary" className="bg-emerald-500/15 text-emerald-300">{isAdmin && !s.isFree ? "অ্যাডমিন" : "ফ্রি"}</Badge>
+                    </div>
+                  </div>
+                  <div className="min-w-0 flex-1">
+                    <h2 className="line-clamp-2 flex flex-wrap items-center gap-2 font-bold text-white">{s.title}<HiddenBadge isActive={s.isActive} /></h2>
+                    <p className="mt-1 line-clamp-1 text-xs text-[#9fb3c8]">
+                      {topicList(s.topics).slice(1).join(" · ") || topicList(s.topics).join(" · ")}
+                    </p>
+                    <p className="mt-2 text-xs text-[#9fb3c8]">
+                      {s.subject} · {bn(s.duration)} মিনিট · {bn(s.totalMarks)} নম্বর · {bn(s.questionCount ?? 0)} প্রশ্ন
+                    </p>
+                    <TopicChips topics={s.topics} />
+                  </div>
+                  <div className="grid grid-cols-2 gap-2">
+                    <Button asChild size="sm"><Link href={`${practicePath(categorySlug, subSlug, s.id)}?mode=exam&duration=${s.duration}`}><Play className="mr-1 size-3.5" /> পরীক্ষা দিন</Link></Button>
+                    <Button asChild size="sm" variant="outline"><Link href={`${practicePath(categorySlug, subSlug, s.id)}?mode=answers`}><FileText className="mr-1 size-3.5" /> উত্তর দেখুন</Link></Button>
+                  </div>
+                </CardContent>
+              </Card>
+            ))}
+            {paid.map((s, i) => (
+              <Card key={s.id} className="border-[#f4b94233] bg-[#f4b94208]">
+                <CardContent className="flex h-full flex-col gap-3 py-4">
+                  <div className="flex items-start justify-between gap-2">
+                    <span className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-[#f4b94222] text-xs font-bold text-[#ffe0a0]">
+                      {bn((page - 1) * GUEST_PAGE_SIZE + free.length + i + 1)}
+                    </span>
+                    <Badge variant="outline" className="border-[#f4b94255] text-[#ffe0a0]"><LockKeyhole className="mr-1 size-3" />প্রিমিয়াম</Badge>
+                  </div>
+                  <div className="min-w-0 flex-1">
+                    <h2 className="line-clamp-2 flex flex-wrap items-center gap-2 font-bold text-white">{s.title}<HiddenBadge isActive={s.isActive} /></h2>
+                    <p className="mt-1 text-xs text-[#9fb3c8]">এই সেট আনলক করতে বই বা সাবস্ক্রিপশন নিন।</p>
+                    <TopicChips topics={s.topics} />
+                  </div>
+                  <div className="grid grid-cols-2 gap-2">
+                    <a className="cine-btn sm justify-center" href={WA} target="_blank" rel="noreferrer">বই নিন</a>
+                    <Link className="cine-btn ghost sm justify-center" href="/subscriptions">সাবস্ক্রিপশন</Link>
+                  </div>
+                </CardContent>
+              </Card>
+            ))}
+          </div>
+          <GuestPagination page={page} totalPages={totalPages} onPage={setPage} />
+        </>
       )}
     </GuestShell>
   );
@@ -219,6 +318,8 @@ export function GuestExamPage({ categorySlug, subSlug, setId, mode, duration = 3
   const [answers, setAnswers] = useState<Record<string, string>>({});
   const [timeLeft, setTimeLeft] = useState(0);
   const [result, setResult] = useState<{ correct: number; total: number } | null>(null);
+  const [showAnswers, setShowAnswers] = useState(true);
+  const [openExplanation, setOpenExplanation] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [page, setPage] = useState(0);
@@ -338,31 +439,49 @@ export function GuestExamPage({ categorySlug, subSlug, setId, mode, duration = 3
         )
       ) : (
         <>
-          {review.slice(page * 10, page * 10 + 10).map((q, i) => (
-            <Card key={q.id} className="mb-3">
-              <CardContent className="py-5">
-                <div className="mb-2 flex items-center gap-2"><Badge variant="secondary" className="text-xs">{bn(page * 10 + i + 1)}</Badge><span className="text-xs text-[#9fb3c8]">{q.subject}</span></div>
-                <p className="whitespace-pre-wrap font-semibold text-white">{q.questionText}</p>
-                <div className="mt-3 grid gap-2 sm:grid-cols-2">
-                  {KEYS.map((k, idx) => {
-                    const ok = q.correctAnswer === k;
-                    return (
-                      <div key={k} className={`flex items-center gap-2 rounded-lg border px-3 py-2 text-sm ${ok ? "border-emerald-400 bg-emerald-500/10 text-white" : "border-white/10 text-[#9fb3c8]"}`}>
-                        <span className="font-bold">{LABELS[idx]}</span><span>{clean(q[`option${k}` as keyof ReviewQuestion] as string)}</span>
-                        {ok && <CheckCircle2 className="ml-auto size-4 text-emerald-400" />}
-                      </div>
-                    );
-                  })}
-                </div>
-                {q.explanation && <p className="mt-3 whitespace-pre-wrap rounded-lg bg-white/5 p-3 text-sm text-[#c9d6ea]">{q.explanation}</p>}
-              </CardContent>
-            </Card>
-          ))}
-          <div className="mt-4 flex items-center justify-center gap-3">
-            <Button variant="outline" size="sm" disabled={page === 0} onClick={() => setPage((p) => p - 1)}><ArrowLeft className="size-4" /> আগের</Button>
-            <span className="text-sm text-[#9fb3c8]">পৃষ্ঠা {bn(page + 1)} / {bn(Math.max(1, Math.ceil(review.length / 10)))}</span>
-            <Button variant="outline" size="sm" disabled={(page + 1) * 10 >= review.length} onClick={() => setPage((p) => p + 1)}>পরের <ArrowRight className="size-4" /></Button>
+          <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
+            <Badge variant="secondary" className="bg-[#0fa3b122] text-[#c9d6ea]">{bn(review.length)} প্রশ্ন</Badge>
+            <Button variant="outline" size="sm" onClick={() => setShowAnswers((v) => !v)}>
+              {showAnswers ? "উত্তর লুকান" : "উত্তর দেখুন"}
+            </Button>
           </div>
+          <Progress value={((page + 1) / Math.max(1, Math.ceil(review.length / 20))) * 100} />
+          <div className="mt-5 space-y-3">
+            {review.slice(page * 20, page * 20 + 20).map((q, i) => (
+              <Card key={q.id} className="card-breathe">
+                <CardContent className="py-5">
+                  <div className="mb-3 flex flex-wrap items-center gap-2">
+                    <span className="flex size-8 items-center justify-center rounded-full bg-[#f4b942] text-sm font-extrabold text-[#0b1a33]">{bn(page * 20 + i + 1)}</span>
+                    <p className="whitespace-pre-wrap font-semibold text-white">{q.questionText}</p>
+                    <span className="ml-auto text-xs text-[#9fb3c8]">{q.subject}</span>
+                  </div>
+                  <div className="grid gap-2 sm:grid-cols-2">
+                    {KEYS.map((k, idx) => {
+                      const ok = showAnswers && q.correctAnswer === k;
+                      return (
+                        <div key={k} className={`flex items-center gap-2 rounded-lg border px-3 py-2 text-sm ${ok ? "border-emerald-400 bg-emerald-500/10 text-white" : "border-white/10 text-[#9fb3c8]"}`}>
+                          <span className="font-bold">{LABELS[idx]}</span>
+                          <span>{clean(q[`option${k}` as keyof ReviewQuestion] as string)}</span>
+                          {ok && <CheckCircle2 className="ml-auto size-4 shrink-0 text-emerald-400" />}
+                        </div>
+                      );
+                    })}
+                  </div>
+                  <div className="mt-3 flex flex-wrap gap-2">
+                    <Button variant="outline" size="sm" onClick={() => setOpenExplanation((v) => (v === q.id ? null : q.id))}>
+                      <FileText className="mr-1 size-3.5" /> ব্যাখ্যা
+                    </Button>
+                  </div>
+                  {openExplanation === q.id && q.explanation && (
+                    <p className="mt-3 whitespace-pre-wrap rounded-lg bg-white/5 p-3 text-sm leading-relaxed text-[#c9d6ea]">
+                      {q.explanation.replace(/\\r\\n|\\r|\\n/g, "\n")}
+                    </p>
+                  )}
+                </CardContent>
+              </Card>
+            ))}
+          </div>
+          <GuestPagination page={page + 1} totalPages={Math.max(1, Math.ceil(review.length / 20))} onPage={(p) => setPage(p - 1)} />
         </>
       )}
     </GuestShell>

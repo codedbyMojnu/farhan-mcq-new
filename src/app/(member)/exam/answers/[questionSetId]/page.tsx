@@ -86,6 +86,27 @@ export default function AnswersPage({
     (async () => {
       setLoading(true);
       setLoadError(false);
+      // Guests (no login) use the read-only public endpoint — no DB writes.
+      if (!user) {
+        try {
+          const r = await fetch(`/api/v1/question-sets/public/free-answers/${questionSetId}`);
+          if (!r.ok) throw new Error(`API error: ${r.status}`);
+          const j = (await r.json()) as { data: ReviewQuestion[] };
+          if (!alive) return;
+          const all = j.data ?? [];
+          const start = (page - 1) * PAGE_SIZE;
+          setQuestions(all.slice(start, start + PAGE_SIZE));
+          setTotal(all.length);
+          setTotalPages(Math.max(1, Math.ceil(all.length / PAGE_SIZE)));
+          setFavorites(new Set());
+          setSubjectFilter(null);
+        } catch {
+          if (alive) setLoadError(true);
+        } finally {
+          if (alive) setLoading(false);
+        }
+        return;
+      }
       try {
         const res = await questionSetService.getQuestionsForReviewPaged(
           questionSetId,
@@ -121,7 +142,7 @@ export default function AnswersPage({
     return () => {
       alive = false;
     };
-  }, [questionSetId, page]);
+  }, [questionSetId, page, user]);
 
   const subjects = useMemo(() => {
     const subjectSet = new Set(
