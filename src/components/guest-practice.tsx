@@ -8,6 +8,7 @@ import { ContentSkeleton } from "@/components/ui/loading-skeleton";
 import { Progress } from "@/components/ui/progress";
 import { examCategoryService } from "@/features/exam-categories";
 import type { ExamCategory } from "@/features/exam-categories";
+import { apiClient } from "@/lib/api-client";
 import { questionSetService } from "@/features/question-sets";
 import type { ExamQuestion, QuestionSet, ReviewQuestion } from "@/features/question-sets";
 import { subExamCategoryService } from "@/features/sub-exam-categories";
@@ -331,12 +332,12 @@ export function GuestExamPage({ categorySlug, subSlug, setId, mode, duration = 3
     setTimeLeft(mode === "exam" ? duration * 60 : 0);
     (async () => {
       try {
-        const url = mode === "exam"
-          ? `/api/v1/question-sets/public/free-questions/${setId}`
-          : `/api/v1/question-sets/public/free-answers/${setId}`;
-        const r = await fetch(url);
-        if (!r.ok) throw new Error("ফ্রি সেটটি এখন উপলব্ধ নয়।");
-        const j = (await r.json()) as { data: ExamQuestion[] | ReviewQuestion[] };
+        const endpoint = mode === "exam"
+          ? `/v1/question-sets/public/free-questions/${setId}`
+          : `/v1/question-sets/public/free-answers/${setId}`;
+        // apiClient attaches the admin token when logged in, so admins can open
+        // paid/inactive sets. Guests still use the same read-only public endpoints.
+        const j = await apiClient.get<{ data: ExamQuestion[] | ReviewQuestion[] }>(endpoint);
         if (mode === "exam") setQuestions(j.data as ExamQuestion[]);
         else setReview(j.data as ReviewQuestion[]);
       } catch (e) {
@@ -361,8 +362,7 @@ export function GuestExamPage({ categorySlug, subSlug, setId, mode, duration = 3
   const submit = async () => {
     setLoading(true);
     try {
-      const r = await fetch(`/api/v1/question-sets/public/free-answers/${setId}`);
-      const j = (await r.json()) as { data: ReviewQuestion[] };
+      const j = await apiClient.get<{ data: ReviewQuestion[] }>(`/v1/question-sets/public/free-answers/${setId}`);
       const key = j.data || [];
       let correct = 0;
       questions.forEach((q, i) => {
