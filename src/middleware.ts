@@ -76,7 +76,16 @@ export function middleware(request: NextRequest) {
     return NextResponse.next();
   }
 
-  const response = NextResponse.next();
+  const requestHeaders = new Headers(request.headers);
+  const host = (request.headers.get("host") ?? "").split(":")[0]!.toLowerCase();
+  if (host.endsWith(".farhanmcq.com")) {
+    const sub = host.slice(0, -".farhanmcq.com".length);
+    if (sub && sub !== "www" && sub !== "farhanmcq") {
+      requestHeaders.set("x-shop-slug", sub);
+    }
+  }
+
+  const response = NextResponse.next({ request: { headers: requestHeaders } });
 
   // Apply all security headers
   for (const [key, value] of Object.entries(securityHeaders)) {
