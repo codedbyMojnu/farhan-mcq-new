@@ -35,4 +35,28 @@ export const shopApi = {
   },
 };
 
+export const teacherApi = {
+  async content() {
+    return (await apiClient.get<{ data: any }>("/v1/teacher/content")).data;
+  },
+  async createCategory(input: { name: string; slug: string; icon?: string }) {
+    return apiClient.post("/v1/teacher/categories", input);
+  },
+  async createSub(input: { examCategoryId: string; name: string; slug: string }) {
+    return apiClient.post("/v1/teacher/subcategories", input);
+  },
+  async createSet(input: { subExamCategoryId: string; title: string; duration: number; totalMarks: number; subject: string; isFree: boolean }) {
+    return apiClient.post("/v1/teacher/sets", input);
+  },
+  async createQuestion(input: any) {
+    return apiClient.post("/v1/teacher/questions", input);
+  },
+  async packages() {
+    return (await apiClient.get<{ data: any[] }>("/v1/teacher/packages")).data;
+  },
+  async createPackage(input: { name: string; price: number; durationDays: number; discount?: number }) {
+    return apiClient.post("/v1/teacher/packages", input);
+  },
+};
+
 export const taka = (minor: number) => `৳${(minor / 100).toLocaleString("bn-BD")}`;

@@ -88,6 +88,8 @@ export default function TeacherDashboardPage() {
       <section>
         <h2 className="mb-3 text-lg font-semibold">দ্রুত কাজ</h2>
         <div className="grid gap-3 sm:grid-cols-3">
+          <Link href="/teacher/content" className="card-hover-lift rounded-xl border p-4 text-sm font-medium hover:text-primary">কনটেন্ট যোগ করুন</Link>
+          <Link href="/teacher/sell" className="card-hover-lift rounded-xl border p-4 text-sm font-medium hover:text-primary">প্যাকেজ ও বিক্রি</Link>
           <Link href="/teacher/shop" className="card-hover-lift rounded-xl border p-4 text-sm font-medium hover:text-primary">শপ ব্র্যান্ডিং ও ডোমেইন</Link>
           <Link href="/teacher/earnings" className="card-hover-lift rounded-xl border p-4 text-sm font-medium hover:text-primary">আয় ও উইথড্রয়াল</Link>
           <Link href="/exams" className="card-hover-lift rounded-xl border p-4 text-sm font-medium hover:text-primary">পরীক্ষা দেখুন</Link>
