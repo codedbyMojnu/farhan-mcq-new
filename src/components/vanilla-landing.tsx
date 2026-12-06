@@ -296,7 +296,7 @@ export function VanillaLanding() {
           </div>
           <div className="teacher-promo-cta">
             <a className="btn wa" href="/register?next=/teacher/onboarding">শিক্ষক হিসেবে যোগ দিন</a>
-            <a className="btn" href="/teacher">শপ কেমন দেখায় দেখুন</a>
+            <a className="btn" href="/shops">শপ কেমন দেখায় দেখুন</a>
           </div>
         </div>
       </section>

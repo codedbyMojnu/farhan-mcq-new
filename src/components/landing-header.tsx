@@ -33,7 +33,7 @@ const NAV_LINKS = [
   { href: "/docs", label: "Docx", short: "Docx", icon: FileEdit, isNew: true },
   { href: "/job-circular", label: "Job", short: "Job", icon: Briefcase },
   { href: "/videos", label: "Video", short: "Video", icon: Play },
-  { href: "/teacher/onboarding", label: "শিক্ষক শপ", short: "শপ", icon: Star },
+  { href: "/shops", label: "শিক্ষক শপ", short: "শপ", icon: Star },
 ];
 
 const nextHref = (path: string, pathname: string) =>

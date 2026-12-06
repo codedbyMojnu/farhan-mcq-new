@@ -21,6 +21,15 @@ export const shopApi = {
   async current() {
     return (await apiClient.get<{ data: ShopInfo }>("/v1/shops/current")).data;
   },
+  async publicList() {
+    return (await apiClient.get<{ data: any[] }>("/v1/shops/public/list")).data;
+  },
+  async bySlug(slug: string) {
+    return (await apiClient.get<{ data: ShopInfo }>(`/v1/shops/by-slug/${slug}`)).data;
+  },
+  async publicContent(slug: string) {
+    return (await apiClient.get<{ data: any }>(`/v1/shops/public/${slug}/content`)).data;
+  },
   async dashboard() {
     return (await apiClient.get<{ data: TeacherDashboard | null }>("/v1/shops/me/dashboard")).data;
   },

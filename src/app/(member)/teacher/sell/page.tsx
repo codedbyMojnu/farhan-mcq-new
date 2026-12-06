@@ -45,6 +45,20 @@ export default function TeacherSellPage() {
         <Card><CardContent className="p-5"><p className="text-xs text-muted-foreground">আয়ের শেয়ার</p><p className="text-xl font-bold">৭০% আপনি · ৩০% প্ল্যাটফর্ম</p></CardContent></Card>
       </div>
 
+      <Card className="border-primary/20 bg-primary/5">
+        <CardContent className="py-6">
+          <h2 className="font-semibold">আপনি কীভাবে আয় করবেন — ৬ ধাপ</h2>
+          <ol className="mt-3 grid gap-2 text-sm text-muted-foreground sm:grid-cols-2">
+            <li>১. /teacher/content এ ক্যাটাগরি → সাব-ক্যাটাগরি → প্রশ্নসেট → প্রশ্ন যোগ করুন।</li>
+            <li>২. এই পেইজে আপনার শপের জন্য প্যাকেজ ও দাম নির্ধারণ করুন।</li>
+            <li>৩. শিক্ষার্থীরা /shops পেইজে বা আপনার সাবডোমেইন লিংকে আপনার শপ খুঁজে পাবে।</li>
+            <li>৪. তারা বকশা/নগদে পেমেন্ট করে Transaction ID জমা দেয়।</li>
+            <li>৫. সুপার অ্যাডমিন পেমেন্ট অনুমোদন করলে বিক্রির ৭০% আপনার ওয়ালেটে যায় (৩০% প্ল্যাটফর্ম)।</li>
+            <li>৬. ৭ দিন পর /earn থেকে উইথড্রয়াল করুন।</li>
+          </ol>
+        </CardContent>
+      </Card>
+
       <Card>
         <CardContent className="space-y-4 py-6">
           <h2 className="font-semibold">নতুন প্যাকেজ</h2>
