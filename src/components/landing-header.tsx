@@ -33,6 +33,7 @@ const NAV_LINKS = [
   { href: "/docs", label: "Docx", short: "Docx", icon: FileEdit, isNew: true },
   { href: "/job-circular", label: "Job", short: "Job", icon: Briefcase },
   { href: "/videos", label: "Video", short: "Video", icon: Play },
+  { href: "/teacher/onboarding", label: "শিক্ষক শপ", short: "শপ", icon: Star },
 ];
 
 const nextHref = (path: string, pathname: string) =>
@@ -172,7 +173,7 @@ export function LandingHeader() {
         aria-label="Primary"
         className="cine-mobilebar fixed inset-x-0 bottom-0 z-50 flex items-stretch sm:hidden pb-[env(safe-area-inset-bottom)]"
       >
-        {NAV_LINKS.map(({ href, label, short, icon: Icon, isNew }) => {
+        {NAV_LINKS.slice(0, 6).map(({ href, label, short, icon: Icon, isNew }) => {
           const active = pathname === href || pathname.startsWith(`${href}/`);
           return (
             <Link

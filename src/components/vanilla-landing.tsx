@@ -287,6 +287,20 @@ export function VanillaLanding() {
         </div>
       </header>
 
+      <section className="teacher-promo" style={{ paddingTop: 0 }}>
+        <div className="w teacher-promo-in">
+          <div>
+            <span className="sl">শিক্ষকদের জন্য</span>
+            <h2>নিজের নামে <span className="gold">MCQ শপ</span> খুলুন — ফ্রিতে</h2>
+            <p>আপনার প্রশ্ন, আপনার ব্যাখ্যা, আপনার পরীক্ষা। শিক্ষার্থীরা আপনার লিংকে এসে পড়বে, আর আপনি পাবেন বিক্রির ৭০%।</p>
+          </div>
+          <div className="teacher-promo-cta">
+            <a className="btn wa" href="/register?next=/teacher/onboarding">শিক্ষক হিসেবে যোগ দিন</a>
+            <a className="btn" href="/teacher">শপ কেমন দেখায় দেখুন</a>
+          </div>
+        </div>
+      </section>
+
       <section style={{ paddingTop: 0 }}>
         <div className="w stats rv">
           <div className="st"><b data-n="103528">১,০৩,৫২৮</b><span>প্রশ্ন বিশ্লেষিত</span></div>

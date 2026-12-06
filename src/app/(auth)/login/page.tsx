@@ -200,6 +200,9 @@ export default function LoginPage() {
               নতুন একাউন্ট খুলুন
             </Link>
           </div>
+          <div className="mt-3 text-center text-xs text-muted-foreground">
+            শিক্ষক? <Link href="/register?next=/teacher/onboarding" className="font-medium text-primary hover:underline">নিজের শপ খুলুন ফ্রিতে →</Link>
+          </div>
         </Card>
         <div className="w-full flex justify-center px-4 pt-[max(0.75rem,env(safe-area-inset-top))] pb-2">
           <Link

@@ -31,6 +31,7 @@ export default function RegisterPage() {
   const router = useRouter();
   const { register: completeRegister } = useAuth();
   const [step, setStep] = useState<Step>("mobile");
+  const [accountType, setAccountType] = useState<"student" | "teacher">("student");
   const [mobile, setMobile] = useState("");
   const [otp, setOtp] = useState("");
   const [password, setPassword] = useState("");
@@ -109,7 +110,7 @@ export default function RegisterPage() {
     setLoading(true);
     try {
       await completeRegister({ mobile, password });
-      router.push(nextPath());
+      router.push(accountType === "teacher" ? "/teacher/onboarding" : nextPath());
     } catch (err) {
       setError(err instanceof Error ? err.message : "রেজিস্ট্রেশন ব্যর্থ হয়েছে");
     } finally {
@@ -159,6 +160,25 @@ export default function RegisterPage() {
                 }}
                 className="space-y-4"
               >
+                <div className="grid grid-cols-2 gap-2">
+                  {(["student", "teacher"] as const).map((type) => (
+                    <button
+                      key={type}
+                      type="button"
+                      onClick={() => setAccountType(type)}
+                      className={`rounded-xl border p-3 text-left text-sm transition ${
+                        accountType === type
+                          ? "border-primary bg-primary/10 font-semibold"
+                          : "border-muted bg-card text-muted-foreground"
+                      }`}
+                    >
+                      {type === "student" ? "🎓 শিক্ষার্থী" : "🧑‍🏫 শিক্ষক"}
+                      <span className="mt-1 block text-xs font-normal">
+                        {type === "student" ? "পরীক্ষা দিন ও শিখুন" : "নিজের শপ খুলুন ও আয় করুন"}
+                      </span>
+                    </button>
+                  ))}
+                </div>
                 <div className="space-y-2">
                   <Label htmlFor="reg-mobile">মোবাইল নম্বর</Label>
                   <Input

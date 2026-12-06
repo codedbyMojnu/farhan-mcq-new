@@ -14,6 +14,7 @@ const FOOT_LINKS = [
   { href: "/job-circular", label: "জব সার্কুলার" },
   { href: "/videos", label: "ভিডিও" },
   { href: "/syllabus", label: "সিলেবাস" },
+  { href: "/teacher/onboarding", label: "শিক্ষক শপ" },
 ];
 
 export function PublicFooter() {
