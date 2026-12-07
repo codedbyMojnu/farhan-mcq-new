@@ -46,7 +46,7 @@ export type ShopOrder = {
 
 export type ItemAccess = {
   unlocked: boolean;
-  reason: "FREE" | "OWNER" | "PURCHASED" | "PENDING_REVIEW" | "PAYMENT_REQUIRED";
+  reason: "FREE" | "OWNER" | "ADMIN" | "PURCHASED" | "PENDING_REVIEW" | "PAYMENT_REQUIRED";
   latestOrder: ShopOrder | null;
 };
 

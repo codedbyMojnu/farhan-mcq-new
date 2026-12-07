@@ -102,9 +102,11 @@ export function ItemBuyPanel({
             <p className="font-semibold">
               {access.reason === "FREE"
                 ? "এটি ফ্রি, সরাসরি খুলুন"
-                : access.reason === "OWNER"
-                  ? "এটি আপনার নিজের শপের আইটেম"
-                  : "আপনি এটি কিনেছেন, এখন খুলতে পারবেন"}
+                : access.reason === "ADMIN"
+                  ? "আপনি অ্যাডমিন, সরাসরি খুলুন"
+                  : access.reason === "OWNER"
+                    ? "এটি আপনার নিজের শপের আইটেম"
+                    : "আপনি এটি কিনেছেন, এখন খুলতে পারবেন"}
             </p>
           </div>
           {kind === "sets" ? null : (

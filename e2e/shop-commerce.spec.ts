@@ -274,6 +274,17 @@ test.describe.serial("shop commerce", () => {
     } finally {
       await buyer.context.close();
     }
+
+    const admin = await signedIn(browser, fx.tokens.admin);
+    try {
+      await admin.page.goto(`/shops/${fx.slug}/sets/${fx.setId}`);
+      await expect(admin.page.getByText("আপনি অ্যাডমিন, সরাসরি খুলুন")).toBeVisible();
+      await admin.page.getByRole("link", { name: "উত্তর দেখুন" }).click();
+      await expect(admin.page).toHaveURL(new RegExp(`/exam/answers/${fx.setId}$`));
+      await expect(admin.page.getByText(/ব্রাউজার প্রশ্ন 1/)).toBeVisible();
+    } finally {
+      await admin.context.close();
+    }
   });
 
   test("platform guest practice still opens", async ({ browser }) => {
