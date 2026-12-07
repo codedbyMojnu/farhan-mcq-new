@@ -6,7 +6,8 @@ import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
-import { shopApi, type ShopInfo } from "@/features/shops/services/shop.api";
+import { CopyLinkButton } from "@/features/shops/components/copy-link-button";
+import { shopApi, shopPublicUrl, type ShopInfo } from "@/features/shops/services/shop.api";
 
 export default function TeacherShopSettingsPage() {
   const [shop, setShop] = useState<ShopInfo | null>(null);
@@ -42,10 +43,14 @@ export default function TeacherShopSettingsPage() {
           <Input value={name} onChange={(e) => setName(e.target.value)} placeholder="শপের নাম" />
           <Input value={tagline} onChange={(e) => setTagline(e.target.value)} placeholder="ট্যাগলাইন" />
           <Input value={logoUrl} onChange={(e) => setLogoUrl(e.target.value)} placeholder="লোগো URL (ঐচ্ছিক)" />
-          <div className="rounded-lg border bg-muted/40 p-3 text-sm">
-            <p className="font-medium">আপনার শপ লিংক</p>
-            <p className="text-primary">https://{shop.slug}.farhanmcq.com</p>
-            <p className="mt-1 text-xs text-muted-foreground">কাস্টম ডোমেইন BASIC প্ল্যানে উপলব্ধ।</p>
+          <div className="space-y-2 rounded-lg border bg-muted/40 p-3 text-sm">
+            <p className="font-medium">আপনার শপের লিংক</p>
+            <p className="break-all font-mono text-xs text-primary">{shopPublicUrl(shop.slug)}</p>
+            <p className="text-xs text-muted-foreground">এই লিংক শেয়ার করলে শিক্ষার্থীরা সরাসরি আপনার শপ, সেট ও PDF দেখতে পাবে।</p>
+            <div className="flex flex-wrap gap-2 pt-1">
+              <CopyLinkButton url={shopPublicUrl(shop.slug)} label="শপের লিংক কপি" />
+            </div>
+            <p className="pt-1 text-xs text-muted-foreground">সাবডোমেইন: https://{shop.slug}.farhanmcq.com · কাস্টম ডোমেইন BASIC প্ল্যানে উপলব্ধ।</p>
           </div>
           <Button onClick={() => void save()}>সংরক্ষণ করুন</Button>
         </CardContent>

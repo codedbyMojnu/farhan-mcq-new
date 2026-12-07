@@ -79,6 +79,7 @@ export const ROUTES = {
   adminSettings: "/admin/settings",
   adminRewardConfig: "/admin/reward-config",
   adminWithdrawals: "/admin/withdrawals",
+  adminShopOrders: "/admin/shop-orders",
   adminBroadcastCenter: "/admin/broadcast-center",
   adminBroadcastIntegrations: "/admin/broadcast-center/integrations",
   adminBroadcastHistory: "/admin/broadcast-center/history",

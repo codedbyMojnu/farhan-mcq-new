@@ -25,6 +25,7 @@ import {
   Flame,
   Coins,
   Banknote,
+  ShoppingBag,
 } from "lucide-react";
 
 export interface NavItem {
@@ -80,6 +81,7 @@ export const adminNav: NavItem[] = [
   { label: "প্যাকেজ", href: ROUTES.adminPackages, icon: Package },
   { label: "ট্রানজাকশন", href: ROUTES.adminTransactions, icon: CreditCard },
   { label: "উইথড্রয়াল", href: ROUTES.adminWithdrawals, icon: Banknote },
+  { label: "শপ অর্ডার", href: ROUTES.adminShopOrders, icon: ShoppingBag },
   { label: "সেটিংস", href: ROUTES.adminSettings, icon: Settings },
   { label: "রিওয়ার্ড কনফিগ", href: ROUTES.adminRewardConfig, icon: Coins },
 ];

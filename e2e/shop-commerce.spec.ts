@@ -1,0 +1,225 @@
+/**
+ * Real-browser test of the shop commerce flow.
+ *
+ *   teacher  → adds a priced question set, copies the share link
+ *   student  → opens the link, pays (bKash/Nagad/Rocket + Transaction ID)
+ *   admin    → checks the payment and approves it
+ *   student  → the set unlocks; the PDF purchase follows the same path
+ *   teacher  → sees the sale and the 70% share in earnings
+ *
+ * Needs the backend on :3002 with the local database. Fixtures come from
+ * backend/scripts/e2e/browser-fixtures.ts (run automatically).
+ */
+import { execSync } from "node:child_process";
+import path from "node:path";
+
+import { expect, test, type Browser, type BrowserContext, type Page } from "@playwright/test";
+
+const BASE_URL = process.env.E2E_BASE_URL ?? "http://localhost:3000";
+
+type Fixtures = {
+  slug: string;
+  setId: string;
+  setTitle: string;
+  pdfId: string;
+  pdfTitle: string;
+  studentMobile: string;
+  trxId: string;
+  pdfTrxId: string;
+  tokens: { teacher: string; student: string; admin: string };
+};
+
+let fx: Fixtures;
+const newTrx = () => `UIBROWSER${Date.now().toString(36).toUpperCase()}`;
+
+test.beforeAll(() => {
+  const backend = path.resolve(__dirname, "../../backend");
+  const output = execSync("npx tsx --env-file=.env scripts/e2e/browser-fixtures.ts", {
+    cwd: backend,
+    encoding: "utf8",
+    shell: "cmd.exe",
+    timeout: 180_000,
+  });
+  const line = output.split("\n").find((l) => l.startsWith("FIXTURES "));
+  if (!line) throw new Error(`Fixtures did not print. Output:\n${output}`);
+  fx = JSON.parse(line.slice("FIXTURES ".length)) as Fixtures;
+});
+
+/** A fresh browser session signed in as one role (each role has its own cookies and storage). */
+async function signedIn(browser: Browser, token: string): Promise<{ context: BrowserContext; page: Page }> {
+  const context = await browser.newContext({ locale: "bn-BD", baseURL: BASE_URL });
+  await context.grantPermissions(["clipboard-read", "clipboard-write"], { origin: BASE_URL });
+  await context.addInitScript((t) => window.localStorage.setItem("auth_token", t), token);
+  const page = await context.newPage();
+  return { context, page };
+}
+
+test.describe.serial("shop commerce", () => {
+  let newSetTitle = "";
+
+  test("teacher adds a priced question set and copies the share link", async ({ browser }) => {
+    const { context, page } = await signedIn(browser, fx.tokens.teacher);
+    try {
+      await page.goto("/teacher/content");
+      await expect(page.getByText("আপনার শপের লিংক")).toBeVisible();
+      await expect(page.locator("p", { hasText: fx.setTitle })).toBeVisible();
+
+      newSetTitle = `ব্রাউজার টেস্ট সেট ${Date.now().toString(36)}`;
+      await page.getByRole("button", { name: "প্রশ্নসেট", exact: true }).click();
+      await page.locator("select").first().selectOption({ index: 1 });
+      await page.getByPlaceholder("নাম / শিরোনাম").fill(newSetTitle);
+      await page.getByPlaceholder("দাম (৳), ০ = ফ্রি").fill("30");
+      await page.getByRole("button", { name: "প্রশ্নসেট যোগ করুন" }).click();
+
+      const row = page.locator("div.rounded-lg", { hasText: newSetTitle });
+      await expect(row).toBeVisible();
+      await expect(row.getByText(/প্রশ্ন · ৳৩০/)).toBeVisible();
+
+      await row.getByRole("button", { name: "লিংক", exact: true }).click();
+      await expect(page.getByText("লিংক কপি হয়েছে")).toBeVisible();
+      const copied = await page.evaluate(() => navigator.clipboard.readText());
+      expect(copied).toContain(`/shops/${fx.slug}/sets/`);
+
+      await expect(page.getByText("আপনার শপের কনটেন্ট ব্যবস্থাপনা")).toBeVisible();
+      await expect(page.getByText("প্রশ্ন ব্যবস্থাপনা")).toBeVisible();
+      const manageRow = page.locator("div.rounded-lg", { hasText: newSetTitle });
+      await manageRow.getByTitle("সম্পাদনা").click();
+      await page.getByRole("dialog").getByLabel("শিরোনাম").fill(`${newSetTitle} (সম্পাদিত)`);
+      await page.getByRole("dialog").getByRole("button", { name: "সংরক্ষণ" }).click();
+      await expect(page.getByRole("dialog")).toBeHidden();
+      await page.reload();
+      await expect(page.locator("p", { hasText: `${newSetTitle} (সম্পাদিত)` })).toBeVisible();
+    } finally {
+      await context.close();
+    }
+  });
+
+  test("student opens the shared link and submits a payment", async ({ browser }) => {
+    const { context, page } = await signedIn(browser, fx.tokens.student);
+    try {
+      await page.goto(`/shops/${fx.slug}/sets/${fx.setId}`);
+      await expect(page.getByRole("heading", { name: fx.setTitle })).toBeVisible();
+      await expect(page.getByText("৳৫০").first()).toBeVisible();
+
+      await page.getByRole("button", { name: "নগদ", exact: true }).click();
+      await page.getByPlaceholder("যে নম্বর থেকে পাঠিয়েছেন").fill(fx.studentMobile);
+      await page.getByPlaceholder("Transaction ID").fill(fx.trxId);
+      await page.getByRole("button", { name: /পেমেন্ট জমা দিন/ }).click();
+
+      await expect(page.getByText("আপনার পেমেন্ট যাচাই হচ্ছে")).toBeVisible();
+      await expect(page.getByText(fx.trxId)).toBeVisible();
+    } finally {
+      await context.close();
+    }
+  });
+
+  test("admin approves the payment and the student unlocks the set", async ({ browser }) => {
+    const admin = await signedIn(browser, fx.tokens.admin);
+    try {
+      await admin.page.goto("/admin/shop-orders");
+      const row = admin.page.locator("tr", { hasText: fx.trxId });
+      await expect(row).toBeVisible();
+      await expect(row.getByText("৩৫")).toBeVisible();
+      await row.getByRole("button", { name: /অনুমোদন/ }).click();
+      await admin.page.getByRole("button", { name: "নিশ্চিতভাবে অনুমোদন" }).click();
+      await expect(admin.page.getByText(/অনুমোদিত। শিক্ষককে/)).toBeVisible();
+    } finally {
+      await admin.context.close();
+    }
+
+    const student = await signedIn(browser, fx.tokens.student);
+    try {
+      await student.page.goto(`/shops/${fx.slug}/sets/${fx.setId}`);
+      await expect(student.page.getByText("আপনি এটি কিনেছেন")).toBeVisible();
+      await student.page.getByRole("link", { name: /পরীক্ষা শুরু করুন/ }).click();
+      await expect(student.page).toHaveURL(new RegExp(`/exam/${fx.setId}`));
+    } finally {
+      await student.context.close();
+    }
+
+    const teacher = await signedIn(browser, fx.tokens.teacher);
+    try {
+      await teacher.page.goto("/teacher/earnings");
+      const sale = teacher.page.locator("tr", { hasText: fx.trxId });
+      await expect(sale).toBeVisible();
+      await expect(sale.getByText("৳৩৫")).toBeVisible();
+      await expect(teacher.page.getByText("৭ দিন হোল্ডে")).toBeVisible();
+    } finally {
+      await teacher.context.close();
+    }
+  });
+
+  test("student buys the PDF through the same path", async ({ browser }) => {
+    const student = await signedIn(browser, fx.tokens.student);
+    try {
+      await student.page.goto(`/shops/${fx.slug}/pdfs/${fx.pdfId}`);
+      await expect(student.page.getByRole("heading", { name: fx.pdfTitle })).toBeVisible();
+      await expect(student.page.getByText("৳২০").first()).toBeVisible();
+      await student.page.getByPlaceholder("যে নম্বর থেকে পাঠিয়েছেন").fill(fx.studentMobile);
+      await student.page.getByPlaceholder("Transaction ID").fill(fx.pdfTrxId);
+      await student.page.getByRole("button", { name: /পেমেন্ট জমা দিন/ }).click();
+      await expect(student.page.getByText("আপনার পেমেন্ট যাচাই হচ্ছে")).toBeVisible();
+    } finally {
+      await student.context.close();
+    }
+
+    const admin = await signedIn(browser, fx.tokens.admin);
+    try {
+      await admin.page.goto("/admin/shop-orders");
+      const row = admin.page.locator("tr", { hasText: fx.pdfTrxId });
+      await expect(row).toBeVisible();
+      await row.getByRole("button", { name: /অনুমোদন/ }).click();
+      await admin.page.getByRole("button", { name: "নিশ্চিতভাবে অনুমোদন" }).click();
+      await expect(admin.page.getByText(/অনুমোদিত। শিক্ষককে/)).toBeVisible();
+    } finally {
+      await admin.context.close();
+    }
+
+    const unlocked = await signedIn(browser, fx.tokens.student);
+    try {
+      await unlocked.page.goto(`/shops/${fx.slug}/pdfs/${fx.pdfId}`);
+      await expect(unlocked.page.getByText("আপনি এটি কিনেছেন")).toBeVisible();
+      await expect(unlocked.page.getByRole("button", { name: /PDF খুলুন/ })).toBeVisible();
+    } finally {
+      await unlocked.context.close();
+    }
+  });
+
+  test("a student finds the teacher shop and a single set from shared links", async ({ browser }) => {
+    const context = await browser.newContext({ locale: "bn-BD", baseURL: BASE_URL });
+    try {
+      const page = await context.newPage();
+      await page.goto("/shops");
+      await expect(page.getByText("শিক্ষকদের শপ")).toBeVisible();
+      await page.goto(`/shops/${fx.slug}`);
+      await expect(page.locator("p", { hasText: fx.setTitle })).toBeVisible();
+      await expect(page.getByRole("button", { name: "শপের লিংক কপি করুন" })).toBeVisible();
+      await page.getByRole("link", { name: /বিস্তারিত ও কিনুন|খুলুন/ }).first().click();
+      await expect(page).toHaveURL(/\/shops\/[^/]+\/(sets|pdfs)\//);
+      await expect(page.getByRole("button", { name: /লিংক কপি করুন/ }).first()).toBeVisible();
+    } finally {
+      await context.close();
+    }
+  });
+
+  test("paid questions stay behind login and the owner's own access", async ({ browser }) => {
+    const { context, page } = await signedIn(browser, fx.tokens.teacher);
+    try {
+      const response = await page.request.get(`/api/v1/question-sets/exam-questions/${fx.setId}`, {
+        headers: { Authorization: `Bearer ${fx.tokens.teacher}` },
+      });
+      expect(response.status()).toBe(200);
+    } finally {
+      await context.close();
+    }
+
+    const anonymous = await browser.newContext({ baseURL: BASE_URL });
+    try {
+      const page = await anonymous.newPage();
+      const response = await page.request.get(`/api/v1/question-sets/exam-questions/${fx.setId}`);
+      expect(response.status()).toBe(401);
+    } finally {
+      await anonymous.close();
+    }
+  });
+});

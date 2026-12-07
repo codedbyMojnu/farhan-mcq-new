@@ -1,47 +1,106 @@
 "use client";
 
-import { useEffect, useState } from "react";
 import Link from "next/link";
-import { Card, CardContent } from "@/components/ui/card";
+import { use, useEffect, useState } from "react";
+import { FileText, ListChecks } from "lucide-react";
+
+import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { shopApi } from "@/features/shops/services/shop.api";
+import { Card, CardContent } from "@/components/ui/card";
+import { CopyLinkButton } from "@/features/shops/components/copy-link-button";
+import { shopApi, shopPublicUrl, taka, itemPublicUrl } from "@/features/shops/services/shop.api";
+
+function PriceTag({ priceMinor }: { priceMinor: number }) {
+  return priceMinor === 0 ? (
+    <Badge>ফ্রি</Badge>
+  ) : (
+    <Badge variant="secondary">{taka(priceMinor)}</Badge>
+  );
+}
 
 export default function ShopDetailPage({ params }: { params: Promise<{ slug: string }> }) {
-  const [slug, setSlug] = useState("");
+  const { slug } = use(params);
   const [shop, setShop] = useState<any>(null);
   const [content, setContent] = useState<any>(null);
+  const [notFound, setNotFound] = useState(false);
 
   useEffect(() => {
-    params.then(async (p) => {
-      setSlug(p.slug);
-      try {
-        const [s, c] = await Promise.all([shopApi.bySlug(p.slug), shopApi.publicContent(p.slug)]);
-        setShop(s); setContent(c);
-      } catch { /* not found */ }
-    });
-  }, [params]);
+    Promise.all([shopApi.bySlug(slug), shopApi.publicContent(slug)])
+      .then(([s, c]) => { setShop(s); setContent(c); })
+      .catch(() => setNotFound(true));
+  }, [slug]);
+
+  if (notFound) {
+    return <div className="mx-auto max-w-3xl px-4 py-16 text-center text-muted-foreground">এই শপটি পাওয়া যায়নি।</div>;
+  }
+  if (!shop) {
+    return <div className="mx-auto max-w-3xl px-4 py-16 text-center text-muted-foreground">লোড হচ্ছে…</div>;
+  }
+
+  const sets: any[] = content?.sets ?? [];
+  const pdfs: any[] = content?.pdfs ?? [];
 
   return (
-    <div className="mx-auto max-w-5xl px-4 py-10">
-      <p className="text-xs uppercase tracking-widest text-[#5fe6f0]">শিক্ষক শপ · {slug}.farhanmcq.com</p>
-      <h1 className="mt-2 text-3xl font-extrabold text-white">{shop?.name ?? "লোড হচ্ছে…"}</h1>
-      <p className="mt-2 text-[#c9d6ea]">{shop?.tagline}</p>
-
-      <div className="mt-8 grid gap-4 md:grid-cols-2">
-        {(content?.sets ?? []).map((s: any) => (
-          <Card key={s.id} className="border-white/12 bg-white/5">
-            <CardContent className="space-y-3 py-5">
-              <p className="font-bold text-white">{s.title}</p>
-              <p className="text-xs text-[#9fb3c8]">{s.duration} মিনিট · {s.totalMarks} নম্বর · {s._count?.questions ?? 0} প্রশ্ন</p>
-              <div className="flex gap-2">
-                {s.isFree && <Button size="sm" asChild><Link href={`/mcq/practice/${slug}/free/${s.id}?mode=exam`}>পরীক্ষা দিন</Link></Button>}
-                <Button size="sm" variant="outline" asChild><Link href="/subscriptions">প্যাকেজ দেখুন</Link></Button>
-              </div>
-            </CardContent>
-          </Card>
-        ))}
-        {!content?.sets?.length && <p className="text-[#9fb3c8]">এই শপে এখনো কোনো সেট নেই।</p>}
+    <div className="mx-auto max-w-5xl space-y-8 px-4 py-10 sm:px-6">
+      <div className="flex flex-wrap items-start justify-between gap-4">
+        <div>
+          <p className="text-xs uppercase tracking-widest text-primary">শিক্ষক শপ · {slug}.farhanmcq.com</p>
+          <h1 className="mt-2 text-3xl font-extrabold">{shop.name}</h1>
+          {shop.tagline && <p className="mt-2 text-muted-foreground">{shop.tagline}</p>}
+        </div>
+        <div className="flex flex-wrap gap-2">
+          <CopyLinkButton url={shopPublicUrl(slug)} label="শপের লিংক কপি করুন" />
+          <Button size="sm" variant="ghost" asChild><Link href="/shops/orders">আমার কেনা</Link></Button>
+        </div>
       </div>
+
+      <section className="space-y-3">
+        <h2 className="flex items-center gap-2 text-xl font-bold"><ListChecks className="size-5 text-primary" /> প্রশ্নসেট</h2>
+        {sets.length === 0 && <p className="text-muted-foreground">এই শপে এখনো কোনো প্রশ্নসেট নেই।</p>}
+        <div className="grid gap-4 md:grid-cols-2">
+          {sets.map((s) => (
+            <Card key={s.id} className="transition hover:shadow-md">
+              <CardContent className="flex flex-col gap-3 py-5">
+                <div className="flex items-start justify-between gap-3">
+                  <p className="font-semibold">{s.title}</p>
+                  <PriceTag priceMinor={s.priceMinor ?? 0} />
+                </div>
+                <p className="text-xs text-muted-foreground">
+                  {s._count?.questions ?? 0} প্রশ্ন · {s.duration} মিনিট · {s.totalMarks} নম্বর
+                </p>
+                <div className="flex gap-2">
+                  <Button size="sm" asChild><Link href={`/shops/${slug}/sets/${s.id}`}>{(s.priceMinor ?? 0) === 0 ? "খুলুন" : "বিস্তারিত ও কিনুন"}</Link></Button>
+                  <CopyLinkButton url={itemPublicUrl(slug, "sets", s.id)} label="লিংক" />
+                </div>
+              </CardContent>
+            </Card>
+          ))}
+        </div>
+      </section>
+
+      <section className="space-y-3">
+        <h2 className="flex items-center gap-2 text-xl font-bold"><FileText className="size-5 text-primary" /> PDF ও নোট</h2>
+        {pdfs.length === 0 && <p className="text-muted-foreground">এই শপে এখনো কোনো PDF নেই।</p>}
+        <div className="grid gap-4 md:grid-cols-2">
+          {pdfs.map((p) => (
+            <Card key={p.id} className="transition hover:shadow-md">
+              <CardContent className="flex flex-col gap-3 py-5">
+                <div className="flex items-start justify-between gap-3">
+                  <p className="font-semibold">{p.title}</p>
+                  <PriceTag priceMinor={p.priceMinor ?? 0} />
+                </div>
+                <p className="text-xs text-muted-foreground">
+                  {p.pageCount ? `${p.pageCount} পৃষ্ঠা` : "PDF"}
+                </p>
+                <div className="flex gap-2">
+                  <Button size="sm" asChild><Link href={`/shops/${slug}/pdfs/${p.id}`}>{(p.priceMinor ?? 0) === 0 ? "খুলুন" : "বিস্তারিত ও কিনুন"}</Link></Button>
+                  <CopyLinkButton url={itemPublicUrl(slug, "pdfs", p.id)} label="লিংক" />
+                </div>
+              </CardContent>
+            </Card>
+          ))}
+        </div>
+      </section>
     </div>
   );
 }
