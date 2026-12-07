@@ -142,6 +142,25 @@ export function ItemBuyPanel({
     );
   }
 
+  if (access.reason === "NEEDS_LOGIN") {
+    return (
+      <Card>
+        <CardContent className="space-y-4 py-6">
+          <Badge variant="outline" className="gap-1">
+            <Lock className="size-3" /> সাবস্ক্রিপশন কনটেন্ট
+          </Badge>
+          <p className="font-semibold">পরীক্ষা ও উত্তর দেখতে লগইন করুন</p>
+          <p className="text-sm text-muted-foreground">
+            এই সেটটি ফ্রি নয়। সাবস্ক্রিপশন বা নতুন ব্যবহারকারীর ফ্রি ট্রায়াল দিয়ে খুলা যাবে।
+          </p>
+          <Button asChild>
+            <Link href={`/login?next=${encodeURIComponent(pathname)}`}>লগইন করুন</Link>
+          </Button>
+        </CardContent>
+      </Card>
+    );
+  }
+
   return (
     <Card>
       <CardContent className="space-y-5 py-6">

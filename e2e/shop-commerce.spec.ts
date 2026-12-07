@@ -295,6 +295,7 @@ test.describe.serial("shop commerce", () => {
       const page = await guest.newPage();
       await page.goto(`/shops/${fx.slug}/sets/${fx.subscriptionSetId}`);
       await expect(page.getByText("সাবস্ক্রিপশন", { exact: true })).toBeVisible();
+      await expect(page.getByText("পরীক্ষা ও উত্তর দেখতে লগইন করুন")).toBeVisible();
       await page.getByRole("link", { name: "পরীক্ষা দিন" }).click();
       await expect(page.getByText(/সাবস্ক্রিপশন\/ট্রায়ালের সেট/)).toBeVisible();
       await expect(page.getByText(/সাবস্ক্রিপশন প্রশ্ন 1/)).toHaveCount(0);
