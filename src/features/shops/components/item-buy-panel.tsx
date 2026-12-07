@@ -107,11 +107,7 @@ export function ItemBuyPanel({
                   : "আপনি এটি কিনেছেন, এখন খুলতে পারবেন"}
             </p>
           </div>
-          {kind === "sets" ? (
-            <Button asChild>
-              <Link href={`/exam/${itemId}`}>পরীক্ষা শুরু করুন →</Link>
-            </Button>
-          ) : (
+          {kind === "sets" ? null : (
             <Button onClick={() => void download()} disabled={downloading}>
               <Download className="size-4" />
               {downloading ? "খুলছে…" : "PDF খুলুন / ডাউনলোড"}

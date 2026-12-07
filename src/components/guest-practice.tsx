@@ -311,8 +311,10 @@ export function GuestSetListPage({ categorySlug, subSlug }: { categorySlug: stri
   );
 }
 
-export function GuestExamPage({ categorySlug, subSlug, setId, mode, duration = 30 }: {
-  categorySlug: string; subSlug: string; setId: string; mode: "exam" | "answers"; duration?: number;
+export function GuestExamPage({ categorySlug, subSlug, setId, mode, duration = 30, backHref, answersHref }: {
+  categorySlug?: string; subSlug?: string; setId: string; mode: "exam" | "answers"; duration?: number;
+  /** Where the shell and result screen return to. Shop sets pass their own page; platform sets use the practice path. */
+  backHref?: string; answersHref?: string;
 }) {
   const [questions, setQuestions] = useState<ExamQuestion[]>([]);
   const [review, setReview] = useState<ReviewQuestion[]>([]);
@@ -325,7 +327,7 @@ export function GuestExamPage({ categorySlug, subSlug, setId, mode, duration = 3
   const [error, setError] = useState<string | null>(null);
   const [page, setPage] = useState(0);
 
-  const back = practicePath(categorySlug, subSlug);
+  const back = backHref ?? practicePath(categorySlug ?? "", subSlug);
 
   useEffect(() => {
     setLoading(true); setError(null); setResult(null); setAnswers({}); setPage(0);
@@ -397,7 +399,7 @@ export function GuestExamPage({ categorySlug, subSlug, setId, mode, duration = 3
               <p className="mt-2 text-4xl font-extrabold text-[#f4b942]">{bn(result.correct)} / {bn(result.total)}</p>
               <p className="mt-1 text-sm text-[#9fb3c8]">এটি শুধু একটি ফ্রি প্র্যাকটিস—কোনো ফলাফল সেভ করা হয়নি।</p>
               <div className="mt-6 flex flex-wrap justify-center gap-3">
-                <Button asChild variant="outline"><Link href={`${back}/${setId}?mode=answers`}><FileText className="size-4" /> উত্তর-ব্যাখ্যা দেখুন</Link></Button>
+                <Button asChild variant="outline"><Link href={answersHref ?? `${back}/${setId}?mode=answers`}><FileText className="size-4" /> উত্তর-ব্যাখ্যা দেখুন</Link></Button>
                 <a className="cine-btn" href={WA} target="_blank" rel="noreferrer">পুরো বই নিন <ArrowRight className="size-4" /></a>
               </div>
             </CardContent>
@@ -420,6 +422,7 @@ export function GuestExamPage({ categorySlug, subSlug, setId, mode, duration = 3
                     <div className="grid gap-2 sm:grid-cols-2">
                       {KEYS.map((k, idx) => (
                         <button key={k} onClick={() => setAnswers((a) => ({ ...a, [q.id]: k }))}
+          data-testid={`option-${k}`}
                           className={`flex items-center gap-3 rounded-xl border px-3 py-2.5 text-left text-sm transition ${answers[q.id] === k ? "border-[#f4b942] bg-[#f4b94218] text-white ring-2 ring-[#f4b94255]" : "border-white/12 bg-white/5 text-[#dbe7f6]"}`}>
                           <span className="flex size-7 items-center justify-center rounded-full bg-white/10 font-bold">{LABELS[idx]}</span>
                           <span>{q[`option${k}` as keyof ExamQuestion] as string}</span>
@@ -431,7 +434,7 @@ export function GuestExamPage({ categorySlug, subSlug, setId, mode, duration = 3
               ))}
             </div>
             <div className="sticky bottom-20 z-30 mt-6 flex justify-center">
-              <Button size="lg" className="bg-[#f4b942] text-[#0b1a33]" onClick={submit} disabled={!questions.length}>
+              <Button size="lg" className="bg-[#f4b942] text-[#0b1a33]" onClick={submit} data-testid="guest-submit" disabled={!questions.length}>
                 <Trophy className="size-4" /> পরীক্ষা জমা দিন
               </Button>
             </div>

@@ -21,6 +21,8 @@ type Fixtures = {
   slug: string;
   setId: string;
   setTitle: string;
+  freeSetId: string;
+  freeSetTitle: string;
   pdfId: string;
   pdfTitle: string;
   studentMobile: string;
@@ -131,8 +133,9 @@ test.describe.serial("shop commerce", () => {
     try {
       await student.page.goto(`/shops/${fx.slug}/sets/${fx.setId}`);
       await expect(student.page.getByText("আপনি এটি কিনেছেন")).toBeVisible();
-      await student.page.getByRole("link", { name: /পরীক্ষা শুরু করুন/ }).click();
-      await expect(student.page).toHaveURL(new RegExp(`/exam/${fx.setId}`));
+      await student.page.getByRole("link", { name: "পরীক্ষা দিন" }).click();
+      await expect(student.page).toHaveURL(new RegExp(`/exam/${fx.setId}$`));
+      await expect(student.page.getByTestId("option-A").first()).toBeVisible();
     } finally {
       await student.context.close();
     }
@@ -199,6 +202,88 @@ test.describe.serial("shop commerce", () => {
       await expect(page.getByRole("button", { name: /লিংক কপি করুন/ }).first()).toBeVisible();
     } finally {
       await context.close();
+    }
+  });
+
+  test("guest plays a free shop set: answers and a scored exam, no login", async ({ browser }) => {
+    const guest = await browser.newContext({ locale: "bn-BD", baseURL: BASE_URL });
+    try {
+      const page = await guest.newPage();
+      await page.goto(`/shops/${fx.slug}/sets/${fx.freeSetId}`);
+      await expect(page.getByRole("link", { name: "পরীক্ষা দিন" })).toBeVisible();
+      await expect(page.getByRole("link", { name: "উত্তর দেখুন" })).toBeVisible();
+
+      await page.getByRole("link", { name: "উত্তর দেখুন" }).click();
+      await expect(page).toHaveURL(/mode=answers/);
+      await expect(page.getByText(/ফ্রি প্রশ্ন 1/)).toBeVisible();
+
+      await page.goto(`/shops/${fx.slug}/sets/${fx.freeSetId}`);
+      await page.getByRole("link", { name: "পরীক্ষা দিন" }).click();
+      await expect(page).toHaveURL(/mode=exam/);
+      await expect(page.getByText(/ফ্রি প্রশ্ন 1/)).toBeVisible();
+      await page.getByTestId("option-B").first().click();
+      await page.getByTestId("option-B").nth(1).click();
+      await expect(page.getByTestId("guest-submit")).toBeEnabled();
+      await page.getByTestId("guest-submit").click();
+      await expect(page.getByText(/\/\s*২/)).toBeVisible();
+    } finally {
+      await guest.close();
+    }
+  });
+
+  test("logged-in student plays the free set through the member exam and answers", async ({ browser }) => {
+    const student = await signedIn(browser, fx.tokens.student);
+    try {
+      await student.page.goto(`/shops/${fx.slug}/sets/${fx.freeSetId}`);
+      await student.page.getByRole("link", { name: "পরীক্ষা দিন" }).click();
+      await expect(student.page).toHaveURL(new RegExp(`/exam/${fx.freeSetId}$`));
+      await expect(student.page.getByText(/ফ্রি প্রশ্ন 1/)).toBeVisible();
+      await student.page.getByTestId("option-A").first().click();
+      await student.page.getByTestId("exam-submit").click();
+      await student.page.getByTestId("exam-confirm-submit").click();
+      await expect(student.page).toHaveURL(/\/marksheet\//, { timeout: 30_000 });
+
+      await student.page.goto(`/shops/${fx.slug}/sets/${fx.freeSetId}`);
+      await student.page.getByRole("link", { name: "উত্তর দেখুন" }).click();
+      await expect(student.page).toHaveURL(new RegExp(`/exam/answers/${fx.freeSetId}$`));
+      await expect(student.page.getByText(/ফ্রি প্রশ্ন 1/)).toBeVisible();
+    } finally {
+      await student.context.close();
+    }
+  });
+
+  test("guest is gated on a paid set while the buyer gets both actions", async ({ browser }) => {
+    const guest = await browser.newContext({ locale: "bn-BD", baseURL: BASE_URL });
+    try {
+      const page = await guest.newPage();
+      await page.goto(`/shops/${fx.slug}/sets/${fx.setId}`);
+      await page.getByRole("link", { name: "পরীক্ষা দিন" }).click();
+      await expect(page).toHaveURL(/\/play\?mode=exam/);
+      await expect(page.getByRole("link", { name: "কিনে নিন" })).toBeVisible();
+      await expect(page.getByTestId("option-A")).toHaveCount(0);
+    } finally {
+      await guest.close();
+    }
+
+    const buyer = await signedIn(browser, fx.tokens.student);
+    try {
+      await buyer.page.goto(`/shops/${fx.slug}/sets/${fx.setId}`);
+      await buyer.page.getByRole("link", { name: "উত্তর দেখুন" }).click();
+      await expect(buyer.page).toHaveURL(new RegExp(`/exam/answers/${fx.setId}$`));
+      await expect(buyer.page.getByText(/ব্রাউজার প্রশ্ন 1/)).toBeVisible();
+    } finally {
+      await buyer.context.close();
+    }
+  });
+
+  test("platform guest practice still opens", async ({ browser }) => {
+    const guest = await browser.newContext({ locale: "bn-BD", baseURL: BASE_URL });
+    try {
+      const page = await guest.newPage();
+      await page.goto("/mcq");
+      await expect(page.locator('a[href^="/mcq/practice/"]').first()).toBeVisible({ timeout: 30_000 });
+    } finally {
+      await guest.close();
     }
   });
 

@@ -8,6 +8,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { CopyLinkButton } from "@/features/shops/components/copy-link-button";
+import { SetPlayActions } from "@/features/shops/components/set-play-actions";
 import { shopApi, shopPublicUrl, taka, itemPublicUrl } from "@/features/shops/services/shop.api";
 
 function PriceTag({ priceMinor }: { priceMinor: number }) {
@@ -68,9 +69,10 @@ export default function ShopDetailPage({ params }: { params: Promise<{ slug: str
                 <p className="text-xs text-muted-foreground">
                   {s._count?.questions ?? 0} প্রশ্ন · {s.duration} মিনিট · {s.totalMarks} নম্বর
                 </p>
+                <SetPlayActions slug={slug} setId={s.id} paid={(s.priceMinor ?? 0) > 0} size="sm" />
                 <div className="flex gap-2">
-                  <Button size="sm" asChild><Link href={`/shops/${slug}/sets/${s.id}`}>{(s.priceMinor ?? 0) === 0 ? "খুলুন" : "বিস্তারিত ও কিনুন"}</Link></Button>
-                  <CopyLinkButton url={itemPublicUrl(slug, "sets", s.id)} label="লিংক" />
+                  <Button size="sm" variant="ghost" asChild><Link href={`/shops/${slug}/sets/${s.id}`}>বিস্তারিত</Link></Button>
+                  <CopyLinkButton url={itemPublicUrl(slug, "sets", s.id)} label="লিংক কপি" />
                 </div>
               </CardContent>
             </Card>

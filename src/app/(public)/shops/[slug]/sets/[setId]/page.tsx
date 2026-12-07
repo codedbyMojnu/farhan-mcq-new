@@ -8,6 +8,7 @@ import { Badge } from "@/components/ui/badge";
 import { Card, CardContent } from "@/components/ui/card";
 import { CopyLinkButton } from "@/features/shops/components/copy-link-button";
 import { ItemBuyPanel } from "@/features/shops/components/item-buy-panel";
+import { SetPlayActions } from "@/features/shops/components/set-play-actions";
 import {
   commerceApi,
   itemPublicUrl,
@@ -57,11 +58,7 @@ export default function ShopSetPage({ params }: { params: Promise<{ slug: string
             <Card><CardContent className="space-y-1 py-4 text-center"><Award className="mx-auto size-5 text-primary" /><p className="text-lg font-bold">{item.totalMarks ?? 0}</p><p className="text-xs text-muted-foreground">নম্বর</p></CardContent></Card>
           </div>
 
-          <div className="rounded-xl border p-4 text-sm text-muted-foreground">
-            {access.unlocked
-              ? "এই সেটটি আপনার জন্য খোলা। পরীক্ষা দিয়ে ফলাফল ও ব্যাখ্যা দেখুন।"
-              : "পেমেন্ট অনুমোদনের পর এই সেটের সব প্রশ্ন ও পরীক্ষা খুলে যাবে। ফ্রি সেট কিনতে হয় না।"}
-          </div>
+          <SetPlayActions slug={slug} setId={setId} unlocked={access.unlocked} paid={!isFree} />
 
           <div className="flex flex-wrap items-center gap-2">
             <CopyLinkButton url={itemPublicUrl(shop.slug, "sets", setId)} label="এই সেটের লিংক কপি করুন" />

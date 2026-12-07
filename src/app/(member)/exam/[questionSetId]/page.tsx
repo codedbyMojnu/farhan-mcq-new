@@ -376,6 +376,7 @@ export default function ExamPage({
             size="sm"
             variant="destructive"
             onClick={() => setShowSubmitDialog(true)}
+          data-testid="exam-submit"
             disabled={submitting}
             className="active:scale-95 transition-all duration-150"
           >
@@ -485,6 +486,7 @@ export default function ExamPage({
                               key={key}
                               type="button"
                               onClick={() => handleAnswer(question.id, key, question.optionOrder)}
+            data-testid={`option-${key}`}
                               disabled={isLocked}
                               className={`flex w-full items-center gap-3 rounded-lg border-2 p-3.5 text-left transition-all duration-300 ${
                                 isSelected
@@ -651,6 +653,7 @@ export default function ExamPage({
             <Button
               variant="destructive"
               onClick={handleSubmitExam}
+                data-testid="exam-confirm-submit"
               disabled={submitting}
             >
               {submitting ? "জমা হচ্ছে..." : "হ্যাঁ, জমা দিন"}
