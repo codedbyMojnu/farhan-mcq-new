@@ -81,14 +81,14 @@ export function LandingHeader() {
 
           <div className="flex shrink-0 items-center gap-2">
             {/* Mobile header nav: desktop links are hidden below lg. */}
-            <Link href="/mcq" scroll={false} className="cine-navlink lg:hidden" aria-label="ফ্রি প্রশ্ন">
+            <Link href="/mcq" scroll={false} className="cine-navlink lg:!hidden" aria-label="ফ্রি প্রশ্ন">
               <Sparkles className="size-3.5" />
               ফ্রি প্রশ্ন
             </Link>
             <Link
               href="/shops"
               scroll={false}
-              className="cine-navlink lg:hidden !px-2"
+              className="cine-navlink lg:!hidden !px-2"
               aria-label="শিক্ষক শপ"
               title="শিক্ষক শপ"
             >
