@@ -53,7 +53,9 @@ export default function ShopSetPlayPage({
             <Lock className="mx-auto size-10 text-primary" />
             <h1 className="text-2xl font-bold">{view.item.title}</h1>
             <p className="text-muted-foreground">
-              এই সেটটি পেইড। মূল্য <strong className="text-foreground">{taka(view.item.priceMinor)}</strong>। কেনার পর পরীক্ষা ও উত্তর দুটোই খুলে যাবে।
+              {view.access.reason === "NEEDS_LOGIN"
+                ? "এটি সাবস্ক্রিপশন/ট্রায়ালের সেট। লগইন করলে পরীক্ষা ও উত্তর দুটোই খুলে যাবে।"
+                : `এই সেটটি পেইড। মূল্য ${taka(view.item.priceMinor)}। কেনার পর পরীক্ষা ও উত্তর দুটোই খুলে যাবে।`}
             </p>
             <div className="flex flex-wrap justify-center gap-3">
               {!user && (
@@ -61,9 +63,11 @@ export default function ShopSetPlayPage({
                   <Link href={`/login?next=${encodeURIComponent(`${itemPage}`)}`}>লগইন করুন</Link>
                 </Button>
               )}
-              <Button asChild>
-                <Link href={itemPage}>কিনে নিন</Link>
-              </Button>
+              {view.access.reason !== "NEEDS_LOGIN" && (
+                <Button asChild>
+                  <Link href={itemPage}>কিনে নিন</Link>
+                </Button>
+              )}
             </div>
           </CardContent>
         </Card>

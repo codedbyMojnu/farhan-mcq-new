@@ -23,6 +23,8 @@ type Fixtures = {
   setTitle: string;
   freeSetId: string;
   freeSetTitle: string;
+  subscriptionSetId: string;
+  subscriptionSetTitle: string;
   pdfId: string;
   pdfTitle: string;
   studentMobile: string;
@@ -284,6 +286,35 @@ test.describe.serial("shop commerce", () => {
       await expect(admin.page.getByText(/ব্রাউজার প্রশ্ন 1/)).toBeVisible();
     } finally {
       await admin.context.close();
+    }
+  });
+
+  test("legacy subscription set: guest gated, member gets both modes", async ({ browser }) => {
+    const guest = await browser.newContext({ locale: "bn-BD", baseURL: BASE_URL });
+    try {
+      const page = await guest.newPage();
+      await page.goto(`/shops/${fx.slug}/sets/${fx.subscriptionSetId}`);
+      await page.getByRole("link", { name: "পরীক্ষা দিন" }).click();
+      await expect(page.getByText(/সাবস্ক্রিপশন\/ট্রায়ালের সেট/)).toBeVisible();
+      await expect(page.getByText(/সাবস্ক্রিপশন প্রশ্ন 1/)).toHaveCount(0);
+    } finally {
+      await guest.close();
+    }
+
+    const student = await signedIn(browser, fx.tokens.student);
+    try {
+      await student.page.goto(`/shops/${fx.slug}/sets/${fx.subscriptionSetId}`);
+      await expect(student.page.getByText("আপনার সাবস্ক্রিপশন বা ফ্রি ট্রায়াল দিয়ে খুলুন")).toBeVisible();
+      await student.page.getByRole("link", { name: "উত্তর দেখুন" }).click();
+      await expect(student.page).toHaveURL(new RegExp(`/exam/answers/${fx.subscriptionSetId}$`));
+      await expect(student.page.getByText(/সাবস্ক্রিপশন প্রশ্ন 1/)).toBeVisible();
+
+      await student.page.goto(`/shops/${fx.slug}/sets/${fx.subscriptionSetId}`);
+      await student.page.getByRole("link", { name: "পরীক্ষা দিন" }).click();
+      await expect(student.page).toHaveURL(new RegExp(`/exam/${fx.subscriptionSetId}$`));
+      await expect(student.page.getByTestId("option-A").first()).toBeVisible();
+    } finally {
+      await student.context.close();
     }
   });
 
