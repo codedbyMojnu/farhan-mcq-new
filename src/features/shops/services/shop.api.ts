@@ -65,6 +65,7 @@ export type ItemView = {
     kind: OrderKind;
     title: string;
     priceMinor: number;
+    isFree?: boolean;
     subject?: string | null;
     duration?: number;
     totalMarks?: number;

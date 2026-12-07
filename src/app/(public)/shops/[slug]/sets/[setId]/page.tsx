@@ -34,7 +34,8 @@ export default function ShopSetPage({ params }: { params: Promise<{ slug: string
   }
 
   const { shop, item, access } = view;
-  const isFree = item.priceMinor === 0;
+  const isFree = item.isFree ?? item.priceMinor === 0;
+  const subscriptionOnly = !isFree && item.priceMinor === 0;
 
   return (
     <div className="mx-auto max-w-4xl space-y-6 px-4 py-8 sm:px-6">
@@ -47,7 +48,9 @@ export default function ShopSetPage({ params }: { params: Promise<{ slug: string
           <div className="flex flex-wrap items-center gap-2">
             <Badge variant="outline">প্রশ্নসেট</Badge>
             {item.subject && <Badge variant="outline">{item.subject}</Badge>}
-            <Badge variant={isFree ? "default" : "secondary"}>{isFree ? "ফ্রি" : "পেইড"}</Badge>
+            <Badge variant={isFree ? "default" : "secondary"}>
+              {isFree ? "ফ্রি" : subscriptionOnly ? "সাবস্ক্রিপশন" : "পেইড"}
+            </Badge>
           </div>
           <h1 className="text-3xl font-extrabold">{item.title}</h1>
           <p className="text-sm text-muted-foreground">শিক্ষক: {shop.name}</p>
@@ -58,7 +61,7 @@ export default function ShopSetPage({ params }: { params: Promise<{ slug: string
             <Card><CardContent className="space-y-1 py-4 text-center"><Award className="mx-auto size-5 text-primary" /><p className="text-lg font-bold">{item.totalMarks ?? 0}</p><p className="text-xs text-muted-foreground">নম্বর</p></CardContent></Card>
           </div>
 
-          <SetPlayActions slug={slug} setId={setId} unlocked={access.unlocked} paid={!isFree} />
+          <SetPlayActions slug={slug} setId={setId} unlocked={access.unlocked} paid={!isFree && !subscriptionOnly} />
 
           <div className="flex flex-wrap items-center gap-2">
             <CopyLinkButton url={itemPublicUrl(shop.slug, "sets", setId)} label="এই সেটের লিংক কপি করুন" />

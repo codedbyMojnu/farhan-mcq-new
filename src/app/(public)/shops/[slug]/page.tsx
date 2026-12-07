@@ -11,12 +11,11 @@ import { CopyLinkButton } from "@/features/shops/components/copy-link-button";
 import { SetPlayActions } from "@/features/shops/components/set-play-actions";
 import { shopApi, shopPublicUrl, taka, itemPublicUrl } from "@/features/shops/services/shop.api";
 
-function PriceTag({ priceMinor }: { priceMinor: number }) {
-  return priceMinor === 0 ? (
-    <Badge>ফ্রি</Badge>
-  ) : (
-    <Badge variant="secondary">{taka(priceMinor)}</Badge>
-  );
+function PriceTag({ priceMinor, isFree }: { priceMinor: number; isFree?: boolean }) {
+  const free = isFree ?? priceMinor === 0;
+  if (free) return <Badge>ফ্রি</Badge>;
+  if (priceMinor === 0) return <Badge variant="outline">সাবস্ক্রিপশন</Badge>;
+  return <Badge variant="secondary">{taka(priceMinor)}</Badge>;
 }
 
 export default function ShopDetailPage({ params }: { params: Promise<{ slug: string }> }) {
@@ -64,7 +63,7 @@ export default function ShopDetailPage({ params }: { params: Promise<{ slug: str
               <CardContent className="flex flex-col gap-3 py-5">
                 <div className="flex items-start justify-between gap-3">
                   <p className="font-semibold">{s.title}</p>
-                  <PriceTag priceMinor={s.priceMinor ?? 0} />
+                  <PriceTag priceMinor={s.priceMinor ?? 0} isFree={s.isFree} />
                 </div>
                 <p className="text-xs text-muted-foreground">
                   {s._count?.questions ?? 0} প্রশ্ন · {s.duration} মিনিট · {s.totalMarks} নম্বর
@@ -89,7 +88,7 @@ export default function ShopDetailPage({ params }: { params: Promise<{ slug: str
               <CardContent className="flex flex-col gap-3 py-5">
                 <div className="flex items-start justify-between gap-3">
                   <p className="font-semibold">{p.title}</p>
-                  <PriceTag priceMinor={p.priceMinor ?? 0} />
+                  <PriceTag priceMinor={p.priceMinor ?? 0} isFree={p.isFree} />
                 </div>
                 <p className="text-xs text-muted-foreground">
                   {p.pageCount ? `${p.pageCount} পৃষ্ঠা` : "PDF"}
