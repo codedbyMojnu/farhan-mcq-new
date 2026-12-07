@@ -26,6 +26,7 @@ import {
   Coins,
   Banknote,
   ShoppingBag,
+  Store,
 } from "lucide-react";
 
 export interface NavItem {
@@ -38,7 +39,8 @@ export interface NavItem {
 export const memberNav: NavItem[] = [
   { label: "হোম", href: ROUTES.dashboard, icon: Home },
   { label: "আয় করুন", href: ROUTES.earn, icon: Flame },
-  { label: "শিক্ষক শপ", href: "/teacher", icon: Briefcase },
+  { label: "আমার শপ", href: "/teacher", icon: Briefcase },
+  { label: "শপ দেখুন", href: "/shops", icon: Store },
   { label: "পরীক্ষা", href: ROUTES.exams, icon: BookOpen },
   { label: "নোটিফিকেশন", href: ROUTES.notifications, icon: Bell },
   { label: "ফেভারিট", href: ROUTES.favorites, icon: Star },

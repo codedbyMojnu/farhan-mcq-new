@@ -331,6 +331,41 @@ test.describe.serial("shop commerce", () => {
     }
   });
 
+  test("shops link is visible with an icon on desktop and mobile", async ({ browser }) => {
+    const desktop = await browser.newContext({ locale: "bn-BD", baseURL: BASE_URL, viewport: { width: 1280, height: 800 } });
+    try {
+      const page = await desktop.newPage();
+      await page.goto("/");
+      const headerLink = page.locator('header a[href="/shops"]:visible');
+      await expect(headerLink).toBeVisible();
+      await expect(headerLink.locator("svg")).toBeVisible();
+    } finally {
+      await desktop.close();
+    }
+
+    const mobile = await browser.newContext({
+      locale: "bn-BD",
+      baseURL: BASE_URL,
+      viewport: { width: 390, height: 844 },
+      isMobile: true,
+      hasTouch: true,
+      deviceScaleFactor: 2,
+    });
+    try {
+      const page = await mobile.newPage();
+      await page.goto("/");
+      await expect(page.locator('header a[href="/shops"]:visible')).toBeVisible();
+      const bottomLink = page.locator('nav[aria-label="Primary"] a[href="/shops"]');
+      await expect(bottomLink).toBeVisible();
+      await expect(bottomLink.locator("svg")).toBeVisible();
+      await expect(bottomLink).toContainText("শপ");
+      await bottomLink.click();
+      await expect(page).toHaveURL(/\/shops$/);
+    } finally {
+      await mobile.close();
+    }
+  });
+
   test("paid questions stay behind login and the owner's own access", async ({ browser }) => {
     const { context, page } = await signedIn(browser, fx.tokens.teacher);
     try {

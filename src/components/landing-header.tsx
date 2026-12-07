@@ -20,6 +20,7 @@ import {
   Play,
   Sparkles,
   Star,
+  Store,
   User,
   Wallet,
 } from "lucide-react";
@@ -27,13 +28,13 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 
 const NAV_LINKS = [
-  { href: "/mcq", label: "ফ্রি প্রশ্ন", short: "ফ্রি প্রশ্ন", icon: Sparkles },
+  { href: "/mcq", label: "ফ্রি প্রশ্ন", short: "ফ্রি", icon: Sparkles },
   { href: "/pdf-library", label: "PDF", short: "PDF", icon: Folder },
   { href: "/routines", label: "Routines", short: "Routine", icon: BookOpen },
   { href: "/docs", label: "Docx", short: "Docx", icon: FileEdit, isNew: true },
   { href: "/job-circular", label: "Job", short: "Job", icon: Briefcase },
   { href: "/videos", label: "Video", short: "Video", icon: Play },
-  { href: "/shops", label: "শিক্ষক শপ", short: "শপ", icon: Star },
+  { href: "/shops", label: "শিক্ষক শপ", short: "শপ", icon: Store },
 ];
 
 const nextHref = (path: string, pathname: string) =>
@@ -83,6 +84,16 @@ export function LandingHeader() {
             <Link href="/mcq" scroll={false} className="cine-navlink lg:hidden" aria-label="ফ্রি প্রশ্ন">
               <Sparkles className="size-3.5" />
               ফ্রি প্রশ্ন
+            </Link>
+            <Link
+              href="/shops"
+              scroll={false}
+              className="cine-navlink lg:hidden !px-2"
+              aria-label="শিক্ষক শপ"
+              title="শিক্ষক শপ"
+            >
+              <Store className="size-4" />
+              <span className="sr-only sm:not-sr-only">শপ</span>
             </Link>
             {user ? (
               <DropdownMenu>
@@ -173,14 +184,14 @@ export function LandingHeader() {
         aria-label="Primary"
         className="cine-mobilebar fixed inset-x-0 bottom-0 z-50 flex items-stretch sm:hidden pb-[env(safe-area-inset-bottom)]"
       >
-        {NAV_LINKS.slice(0, 6).map(({ href, label, short, icon: Icon, isNew }) => {
+        {NAV_LINKS.map(({ href, label, short, icon: Icon, isNew }) => {
           const active = pathname === href || pathname.startsWith(`${href}/`);
           return (
             <Link
               key={href}
               href={href}
               scroll={false}
-              className="relative flex flex-1 flex-col items-center justify-center gap-0.5 py-2 text-[10px] font-semibold"
+              className="relative flex min-w-0 flex-1 flex-col items-center justify-center gap-0.5 px-0.5 py-2 text-[9px] font-semibold sm:text-[10px]"
             >
               {active && (
                 <span className="absolute inset-x-5 top-0 h-0.5 rounded-full bg-[#f4b942]" />
