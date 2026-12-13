@@ -65,6 +65,11 @@ export default function ShopDetailPage({ params }: { params: Promise<{ slug: str
                   <p className="font-semibold">{s.title}</p>
                   <PriceTag priceMinor={s.priceMinor ?? 0} isFree={s.isFree} />
                 </div>
+                {s.topics && (
+                  <p className="line-clamp-1 text-xs text-muted-foreground" title={s.topics}>
+                    টপিক: {s.topics}
+                  </p>
+                )}
                 <p className="text-xs text-muted-foreground">
                   {s._count?.questions ?? 0} প্রশ্ন · {s.duration} মিনিট · {s.totalMarks} নম্বর
                 </p>

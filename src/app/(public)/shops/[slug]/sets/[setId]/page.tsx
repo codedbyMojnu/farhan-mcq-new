@@ -54,6 +54,11 @@ export default function ShopSetPage({ params }: { params: Promise<{ slug: string
           </div>
           <h1 className="text-3xl font-extrabold">{item.title}</h1>
           <p className="text-sm text-muted-foreground">শিক্ষক: {shop.name}</p>
+          {item.topics && (
+            <p className="whitespace-pre-line text-sm text-muted-foreground">
+              টপিক: {item.topics}
+            </p>
+          )}
 
           <div className="grid grid-cols-3 gap-3">
             <Card><CardContent className="space-y-1 py-4 text-center"><ListChecks className="mx-auto size-5 text-primary" /><p className="text-lg font-bold">{item.questionCount ?? 0}</p><p className="text-xs text-muted-foreground">প্রশ্ন</p></CardContent></Card>

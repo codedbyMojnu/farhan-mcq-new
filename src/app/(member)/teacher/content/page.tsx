@@ -310,6 +310,11 @@ export default function TeacherContentPage() {
               <div key={s.id} className="flex flex-wrap items-center justify-between gap-3 rounded-lg border p-3">
                 <div>
                   <p className="text-sm font-medium">{s.title}</p>
+                  {s.topics && (
+                    <p className="line-clamp-1 text-xs text-muted-foreground" title={s.topics}>
+                      টপিক: {s.topics}
+                    </p>
+                  )}
                   <p className="text-xs text-muted-foreground">{s._count?.questions ?? 0} প্রশ্ন · {s.priceMinor === 0 ? "ফ্রি" : taka(s.priceMinor)}</p>
                 </div>
                 <div className="flex flex-wrap items-center gap-2">

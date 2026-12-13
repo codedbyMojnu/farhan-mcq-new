@@ -67,6 +67,7 @@ export type ItemView = {
     priceMinor: number;
     isFree?: boolean;
     subject?: string | null;
+    topics?: string | null;
     duration?: number;
     totalMarks?: number;
     questionCount?: number;

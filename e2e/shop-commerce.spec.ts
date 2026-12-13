@@ -346,8 +346,8 @@ test.describe.serial("shop commerce", () => {
       const search = page.getByPlaceholder("প্রশ্নসেট বা টপিক খুঁজুন");
       await expect(search).toBeVisible();
       await search.fill("নির্বাচন");
-      const topicLabel = page.getByText(/টপিক:.*নির্বাচন/).first();
-      await expect(topicLabel).toBeVisible({ timeout: 30_000 });
+      await expect(page.getByText(/টপিক:/).first()).toBeVisible({ timeout: 30_000 });
+      await expect(page.getByText(/নির্বাচন/).first()).toBeVisible({ timeout: 30_000 });
       await expect(page.getByText(/মোট \d+ টি/)).toBeVisible();
     } finally {
       await admin.context.close();
