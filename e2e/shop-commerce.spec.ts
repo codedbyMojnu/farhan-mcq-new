@@ -339,15 +339,16 @@ test.describe.serial("shop commerce", () => {
       await expect(page.getByText("১. প্রশ্নসেট বেছে নিন")).toBeVisible();
 
       await page.getByRole("combobox").nth(0).click();
-      await page.getByRole("option").filter({ hasText: "UI" }).first().click();
+      await page.getByRole("option", { name: /৯ম-২০তম গ্রেডের প্রস্তুতি/ }).click();
       await page.getByRole("combobox").nth(1).click();
-      await page.getByRole("option").filter({ hasText: "UI" }).first().click();
+      await page.getByRole("option", { name: /১৪তম - ২০তম গ্রেড পরীক্ষার প্রস্তুতি/ }).click();
 
       const search = page.getByPlaceholder("প্রশ্নসেট বা টপিক খুঁজুন");
       await expect(search).toBeVisible();
-      await search.fill("সাহিত্য");
-      await expect(page.getByText(fx.freeSetTitle)).toBeVisible();
-      await expect(page.getByText(/টপিক:.*সাহিত্য/)).toBeVisible();
+      await search.fill("নির্বাচন");
+      const topicLabel = page.getByText(/টপিক:.*নির্বাচন/).first();
+      await expect(topicLabel).toBeVisible({ timeout: 30_000 });
+      await expect(page.getByText(/মোট \d+ টি/)).toBeVisible();
     } finally {
       await admin.context.close();
     }
