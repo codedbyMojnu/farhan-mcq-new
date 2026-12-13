@@ -42,6 +42,12 @@ export const apiQuestionSetService: QuestionSetService = {
     );
     return res;
   },
+  async searchBySubCategorySlug(subCategorySlug: string, q: string, page: number, pageSize = 12) {
+    const params = new URLSearchParams({ q, page: String(page), pageSize: String(pageSize) });
+    return apiClient.get<Paginated<QuestionSet>>(
+      `/v1/question-sets/by-sub-category/${subCategorySlug}/search?${params.toString()}`,
+    );
+  },
   async getAllBySubCategorySlug(subCategorySlug: string, isLive?: boolean) {
     const query = isLive !== undefined ? `?isLive=${isLive}` : "";
     const res = await apiClient.get<{ data: QuestionSet[] }>(

@@ -31,6 +31,12 @@ export interface QuestionSetService {
     page: number,
     pageSize?: number,
   ): Promise<Paginated<QuestionSet>>;
+  searchBySubCategorySlug(
+    subCategorySlug: string,
+    q: string,
+    page: number,
+    pageSize?: number,
+  ): Promise<Paginated<QuestionSet>>;
   getAllBySubCategorySlug(
     subCategorySlug: string,
     isLive?: boolean,

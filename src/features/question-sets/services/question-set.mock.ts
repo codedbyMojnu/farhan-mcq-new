@@ -106,6 +106,20 @@ export const mockQuestionSetService: QuestionSetService = {
       totalPages: Math.max(1, Math.ceil(mockArchiveSets.length / pageSize)),
     };
   },
+  async searchBySubCategorySlug(_slug, q, page, pageSize = 12) {
+    const term = q.trim().toLocaleLowerCase();
+    const matches = mockArchiveSets.filter((set) =>
+      [set.title, set.subject, set.topics].some((value) =>
+        value?.toLocaleLowerCase().includes(term),
+      ),
+    );
+    const start = (page - 1) * pageSize;
+    return {
+      data: matches.slice(start, start + pageSize),
+      page, pageSize, total: matches.length,
+      totalPages: Math.max(1, Math.ceil(matches.length / pageSize)),
+    };
+  },
   async getAllBySubCategorySlug(_slug, isLive) {
     if (isLive === true) return [mockLiveSet];
     if (isLive === false) return mockArchiveSets;

@@ -30,6 +30,8 @@ import {
 import {
   AlertTriangle,
   CheckCircle2,
+  ChevronLeft,
+  ChevronRight,
   FileText,
   LockKeyhole,
   Search,
@@ -77,6 +79,11 @@ export function DocxGenerator({
   const [examSlug, setExamSlug] = useState("");
   const [subSlug, setSubSlug] = useState("");
   const [search, setSearch] = useState("");
+  const [page, setPage] = useState(1);
+  const [pageSize] = useState(12);
+  const [total, setTotal] = useState(0);
+  const [totalPages, setTotalPages] = useState(1);
+  const [loadingSets, setLoadingSets] = useState(false);
   const [selectedIds, setSelectedIds] = useState<string[]>([]);
   const [styleConfig, setStyleConfig] = useState<DocxStyleConfigInput>(
     buildDefaultDocxStyleConfig,
@@ -114,31 +121,47 @@ export function DocxGenerator({
       .catch(() => setSubCategories([]));
   }, [examSlug]);
 
+  // Search and pagination happen on the server, so every set in the sub-category
+  // is searchable — not just the first page returned by the old archive endpoint.
   useEffect(() => {
-    if (!subSlug) return;
-    Promise.all([
-      questionSetService.getLiveBySubCategorySlug(subSlug),
-      questionSetService.getArchiveBySubCategorySlug(subSlug),
-    ])
-      .then(([live, archive]) => setSets(live ? [live, ...archive] : archive))
-      .catch(() => setSets([]));
-  }, [subSlug]);
+    if (!subSlug) {
+      setSets([]);
+      setTotal(0);
+      setTotalPages(1);
+      return;
+    }
+    let alive = true;
+    setLoadingSets(true);
+    const timer = setTimeout(() => {
+      questionSetService
+        .searchBySubCategorySlug(subSlug, search, page, pageSize)
+        .then((res) => {
+          if (!alive) return;
+          setSets(res.data ?? []);
+          setTotal(res.total ?? 0);
+          setTotalPages(res.totalPages ?? 1);
+        })
+        .catch(() => {
+          if (!alive) return;
+          setSets([]);
+          setTotal(0);
+          setTotalPages(1);
+        })
+        .finally(() => {
+          if (alive) setLoadingSets(false);
+        });
+    }, 250);
+    return () => {
+      alive = false;
+      clearTimeout(timer);
+    };
+  }, [subSlug, search, page, pageSize]);
 
   useEffect(() => {
     return () => {
       if (pollTimer.current) clearTimeout(pollTimer.current);
     };
   }, []);
-
-  const filteredSets = useMemo(() => {
-    const term = search.trim().toLocaleLowerCase();
-    if (!term) return sets;
-    return sets.filter((set) =>
-      [set.title, set.subject, set.topics, set.date].some((value) =>
-        value?.toLocaleLowerCase().includes(term),
-      ),
-    );
-  }, [sets, search]);
 
   const paidSelected = useMemo(
     () => sets.filter((s) => selectedIds.includes(s.id) && !s.isFree).length,
@@ -331,6 +354,7 @@ export function DocxGenerator({
                   setExamSlug(value);
                   setSubSlug("");
                   setSets([]);
+                  setPage(1);
                   setSelectedIds([]);
                 }}
                 placeholder="পরীক্ষা বেছে নিন"
@@ -344,6 +368,7 @@ export function DocxGenerator({
                 value={subSlug || null}
                 onChange={(value) => {
                   setSubSlug(value);
+                  setPage(1);
                   setSelectedIds([]);
                 }}
                 placeholder="সাব-ক্যাটাগরি বেছে নিন"
@@ -363,8 +388,11 @@ export function DocxGenerator({
                     <Search className="pointer-events-none absolute left-2.5 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
                     <Input
                       value={search}
-                      onChange={(e) => setSearch(e.target.value)}
-                      placeholder="প্রশ্নসেট খুঁজুন"
+                      onChange={(e) => {
+                        setSearch(e.target.value);
+                        setPage(1);
+                      }}
+                      placeholder="প্রশ্নসেট বা টপিক খুঁজুন"
                       className="w-44 pl-8 sm:w-56"
                     />
                   </div>
@@ -372,7 +400,7 @@ export function DocxGenerator({
                     variant="outline"
                     size="sm"
                     onClick={() => {
-                      const ids = filteredSets.map((s) => s.id);
+                      const ids = sets.map((s) => s.id);
                       const all = ids.every((id) => selectedIds.includes(id));
                       setSelectedIds((prev) =>
                         all
@@ -380,22 +408,25 @@ export function DocxGenerator({
                           : Array.from(new Set([...prev, ...ids])),
                       );
                     }}
-                    disabled={filteredSets.length === 0}
+                    disabled={sets.length === 0}
                   >
-                    {filteredSets.every((s) => selectedIds.includes(s.id))
-                      ? "সব বাদ দিন"
-                      : "সব বেছে নিন"}
+                    {sets.every((s) => selectedIds.includes(s.id))
+                      ? "এই পেইজ বাদ দিন"
+                      : "এই পেইজ বেছে নিন"}
                   </Button>
                 </div>
               </div>
 
               <div className="max-h-72 space-y-2 overflow-y-auto rounded-lg border p-3">
-                {filteredSets.length === 0 && (
+                {loadingSets && (
+                  <p className="py-6 text-center text-sm text-muted-foreground">লোড হচ্ছে…</p>
+                )}
+                {!loadingSets && sets.length === 0 && (
                   <p className="py-6 text-center text-sm text-muted-foreground">
                     কোনো প্রশ্নসেট পাওয়া যায়নি।
                   </p>
                 )}
-                {filteredSets.map((set) => (
+                {sets.map((set) => (
                   <label
                     key={set.id}
                     className={`flex cursor-pointer items-start gap-3 rounded-lg p-2 text-sm transition-colors hover:bg-muted/60 ${
@@ -410,6 +441,14 @@ export function DocxGenerator({
                     />
                     <span className="min-w-0 flex-1">
                       <span className="block font-medium">{setLabel(set)}</span>
+                      {set.topics && (
+                        <span
+                          className="mt-1 block line-clamp-1 text-xs text-muted-foreground"
+                          title={set.topics}
+                        >
+                          টপিক: {set.topics}
+                        </span>
+                      )}
                       <span className="mt-1 flex flex-wrap gap-1.5">
                         {set.subject && (
                           <Badge variant="secondary" className="text-xs">
@@ -428,6 +467,30 @@ export function DocxGenerator({
                     </span>
                   </label>
                 ))}
+              </div>
+
+              <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-muted-foreground">
+                <span>
+                  মোট {total} টি · পেইজ {page}/{totalPages}
+                </span>
+                <div className="flex items-center gap-2">
+                  <Button
+                    size="sm"
+                    variant="outline"
+                    disabled={page <= 1 || loadingSets}
+                    onClick={() => setPage((p) => Math.max(1, p - 1))}
+                  >
+                    <ChevronLeft className="size-4" /> আগে
+                  </Button>
+                  <Button
+                    size="sm"
+                    variant="outline"
+                    disabled={page >= totalPages || loadingSets}
+                    onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
+                  >
+                    পরে <ChevronRight className="size-4" />
+                  </Button>
+                </div>
               </div>
 
               {quotaExceeded && (

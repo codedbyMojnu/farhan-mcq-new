@@ -331,6 +331,57 @@ test.describe.serial("shop commerce", () => {
     }
   });
 
+  test("docx picker searches by topic and shows topic labels", async ({ browser }) => {
+    const admin = await signedIn(browser, fx.tokens.admin);
+    try {
+      const page = admin.page;
+      await page.goto("/docs");
+      await expect(page.getByText("১. প্রশ্নসেট বেছে নিন")).toBeVisible();
+
+      await page.getByRole("combobox").nth(0).click();
+      await page.getByRole("option").filter({ hasText: "UI" }).first().click();
+      await page.getByRole("combobox").nth(1).click();
+      await page.getByRole("option").filter({ hasText: "UI" }).first().click();
+
+      const search = page.getByPlaceholder("প্রশ্নসেট বা টপিক খুঁজুন");
+      await expect(search).toBeVisible();
+      await search.fill("সাহিত্য");
+      await expect(page.getByText(fx.freeSetTitle)).toBeVisible();
+      await expect(page.getByText(/টপিক:.*সাহিত্য/)).toBeVisible();
+    } finally {
+      await admin.context.close();
+    }
+  });
+
+  test("docs pagination exposes all sets in a large sub-category", async ({ browser }) => {
+    const admin = await signedIn(browser, fx.tokens.admin);
+    try {
+      const page = admin.page;
+      await page.goto("/docs");
+      await page.getByRole("combobox").nth(0).click();
+      await page.getByRole("option", { name: /৯ম-২০তম গ্রেডের প্রস্তুতি/ }).click();
+      await page.getByRole("combobox").nth(1).click();
+      await page.getByRole("option", { name: /১৪তম - ২০তম গ্রেড পরীক্ষার প্রস্তুতি/ }).click();
+
+      const counter = page.getByText(/মোট .* পেইজ/);
+      await expect(counter).toBeVisible();
+      await expect
+        .poll(async () => {
+          const label = await counter.innerText();
+          const raw = label.match(/মোট\s*([\d০-৯]+)/)?.[1] ?? "0";
+          return Number(raw.replace(/[০-৯]/g, (d) => String("০১২৩৪৫৬৭৮৯".indexOf(d))));
+        })
+        .toBeGreaterThan(20);
+
+      const next = page.getByRole("button", { name: /পরে/ });
+      await expect(next).toBeEnabled();
+      await next.click();
+      await expect(page.getByText(/পেইজ 2\//)).toBeVisible();
+    } finally {
+      await admin.context.close();
+    }
+  });
+
   test("shops link is visible with an icon on desktop and mobile", async ({ browser }) => {
     const desktop = await browser.newContext({ locale: "bn-BD", baseURL: BASE_URL, viewport: { width: 1280, height: 800 } });
     try {
