@@ -1,5 +1,9 @@
 import { spawn } from 'node:child_process';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
 
+const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
+const nextBin = path.join(root, 'node_modules', 'next', 'dist', 'bin', 'next');
 const API_HEALTH = process.env.API_HEALTH_URL ?? 'http://localhost:3002/api/health';
 const TIMEOUT_MS = Number(process.env.API_WAIT_TIMEOUT_MS ?? 180_000);
 
@@ -33,9 +37,8 @@ async function waitForApi() {
 
 await waitForApi();
 
-const npx = process.platform === 'win32' ? 'npx.cmd' : 'npx';
-const child = spawn(npx, ['next', 'dev'], {
-  cwd: process.cwd(),
+const child = spawn(process.execPath, [nextBin, 'dev'], {
+  cwd: root,
   stdio: 'inherit',
   env: process.env,
 });
